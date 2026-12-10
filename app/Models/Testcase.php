@@ -11,7 +11,9 @@ class Testcase extends Model
     use HasFactory;
 
     protected $fillable = [
-        'testcase'
+        'testcase',
+        'expected_output',
+        'is_trivial',
     ];
     public $timestamps = false;
 

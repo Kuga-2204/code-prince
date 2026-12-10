@@ -4,122 +4,137 @@ namespace App\Jobs;
 
 use App\Models\Problem;
 use App\Models\Submission;
+use App\Services\Judge;
 use Illuminate\Bus\Queueable;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
+/** Runs a submission against every test case (hidden ones included) and records the verdict. */
 class SubmitAndCheckAllTestcasesJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    private $code;
-    private $problemId;
-    private $languageId;
-    private $submissionId;
+    public function __construct(
+        private $code,
+        private $problemId,
+        private $languageId,
+        private $submissionId,
+    ) {}
 
-    /**
-     * Create a new job instance.
-     */
-    public function __construct($code, $problemId, $languageId, $submissionId)
+    public int $tries = 1;
+    public int $timeout = 120;
+
+    /** A crash, timeout or killed worker must never leave a submission "processing" forever. */
+    public function failed(\Throwable $e): void
     {
-        $this->code = $code;
-        $this->problemId = $problemId;
-        $this->languageId = $languageId;
-        $this->submissionId = $submissionId;
+        Log::error('Judging job failed: ' . $e->getMessage());
+        if ($s = Submission::find($this->submissionId)) {
+            $this->finish($s, 'error', 'Judging was interrupted. Please submit again.');
+        }
     }
 
-    /**
-     * Execute the job.
-     */
-    public function handle(): void
+    public function handle()
     {
-        $testcases = $this->getAllTestcases();
-        $submissionsUrl = "http://".env("JUDGE0_DOMAIN")."/submissions/batch";
-        $reqData = [];
-        $submissions = [];
+        $submission = Submission::findOrFail($this->submissionId);
+        $problem = Problem::findOrFail($this->problemId);
+        $submission->update(['status' => 'processing']);
 
-        foreach ($testcases as $testcase) {
-            $data = [
-                "source_code" => $this->code,
-                "language_id" => $this->languageId,
-                "stdin" => $testcase["testcase"],
-            ];
-            $submissions[] = $data;
+        $cases = $problem->testcases()->get(['testcase', 'expected_output']);
+        if ($cases->isEmpty()) {
+            return $this->finish($submission, 'error', error: 'This problem has no test cases yet.');
         }
-        $reqData["submissions"] = $submissions;
 
-        $res = Http::post($submissionsUrl, $reqData);
+        try {
+            $results = $this->judge($problem, $cases->all());
+        } catch (\Throwable $e) {
+            Log::error('Judge0 failure: ' . $e->getMessage());
+            return $this->finish($submission, 'error', error: 'The judge is currently unavailable. Please submit again shortly.');
+        }
 
-        $tokens = $res->collect()->toArray();
+        $passed = 0;
+        $status = 'right';
+        $error = $failedInput = $expected = null;
+        $runtime = 0;
 
-        $getUrl = "http://".env("JUDGE0_DOMAIN")."/submissions";
-        $stderr = "";
-        $errorneousTc = "";
-        $expectedOutputOnErrorTc = "";
-        $status = "right";
-        foreach ($tokens as $index => $token) {
-            if (isset($token["token"])) {
-                $token = $token["token"];
-                do {
-                    $res = Http::get($getUrl."/".$token."?fields=status_id");
-                } while ($res->json()["status_id"] == 1 || $res->json()["status_id"] == 2);
+        foreach ($cases as $i => $case) {
+            $r = $results[$i] ?? ['status_id' => 13];
+            $runtime = max($runtime, (int) round(((float) ($r['time'] ?? 0)) * 1000));
+            $out = isset($r['stdout']) ? base64_decode($r['stdout']) : null;
+            $sid = $r['status_id'] ?? 13;
 
-                $res = Http::get($getUrl."/".$token."?fields=stdout,stderr,time,status_id&base64_encoded=true");
-                $body = $res->json();
-                if (!isset($body["compile_output"])) $body["compile_output"] = "";
-
-                foreach ($body as $param => $value) {
-                    if ($value) {
-                        $binaryData = base64_decode($value);
-                        $utf8String = mb_convert_encoding($binaryData, "UTF-8", "UTF-8");
-                        $body[$param] = $utf8String;
-                    }
-                }
-
-                if ($body["stderr"] || $body["compile_output"]) {
-                    $status = "error";
-                    $stderr = $body["stderr"];
-                    $errorneousTc = $testcases[$index]["testcase"];
-                    $expectedOutputOnErrorTc = $testcases[$index]["expected_output"];
-                    break;
-                }
-                else if ($body["status_id"] == 5) {
-                    $status = "tle";
-                    break;
-                }
-                else if (trim($body["stdout"]) != trim($testcases[$index]["expected_output"])) {
-                    $status = "wrong";
-                    $errorneousTc = $testcases[$index]["testcase"];
-                    $expectedOutputOnErrorTc = $testcases[$index]["expected_output"];
-                    break;
-                }
+            if ($sid === 3 && Judge::sameOutput($out, $case->expected_output)) {
+                $passed++;
+                continue;
             }
-            else {
-                $status = "error";
-                $stderr = $token["source_code"][0];
-                break;
-            }
+            if ($status !== 'right') continue;   // keep the first failure only
+
+            $failedInput = $case->testcase;
+            $expected = $case->expected_output;
+            $status = match (true) {
+                $sid === 3 => 'wrong',
+                $sid === 5 => 'tle',
+                default => 'error',
+            };
+            $error = match (true) {
+                $sid === 3 => null,
+                $sid === 5 => 'Time Limit Exceeded',
+                $sid === 6 => base64_decode($r['compile_output'] ?? '') ?: 'Compilation error',
+                default => base64_decode($r['stderr'] ?? '') ?: base64_decode($r['compile_output'] ?? '') ?: ($r['status']['description'] ?? 'Runtime error'),
+            };
         }
 
-        $submission = Submission::find($this->submissionId);
-        if ($status == "wrong" || $status == "error") {
-            $submission->error = $stderr;
-            $submission->errorneous_tc = $errorneousTc;
-        }
-        if ($expectedOutputOnErrorTc) {
-            $submission->expected_output = $expectedOutputOnErrorTc;
-        }
-        $submission->status = $status;
-        $submission->save();
+        $this->finish($submission, $status, $error, $failedInput, $expected, $passed, $runtime);
     }
 
-    private function getAllTestcases(): Array
+    private function judge(Problem $problem, array $cases): array
     {
-        $problem = Problem::find($this->problemId);
-        return $problem->testcases()->get(["testcase", "expected_output"])->toArray();
+        $payload = array_map(fn ($c) => [
+            'source_code' => base64_encode($this->code),
+            'language_id' => $this->languageId,
+            'stdin' => base64_encode((string) $c->testcase),
+            'cpu_time_limit' => $problem->time_limit_ms / 1000,
+            'memory_limit' => Judge::memoryKb($problem, $this->languageId),
+        ], $cases);
+
+        $res = Judge::http()->post('/submissions/batch?base64_encoded=true', ['submissions' => $payload])->throw();
+        $tokens = collect($res->json())->pluck('token')->implode(',');
+
+        $deadline = microtime(true) + 90;
+        do {
+            usleep(400_000);
+            $poll = Judge::http(15)->get('/submissions/batch', [
+                'tokens' => $tokens,
+                'base64_encoded' => 'true',
+                'fields' => 'status_id,status,stdout,stderr,compile_output,time',
+            ])->throw()->json('submissions') ?? [];
+            $done = $poll && collect($poll)->every(fn ($r) => ($r['status_id'] ?? 1) > 2);
+        } while (!$done && microtime(true) < $deadline);
+
+        if (!$done) throw new \RuntimeException('Judge timed out');
+        return $poll;
+    }
+
+    private function finish(Submission $s, string $status, ?string $error = null, ?string $input = null, ?string $expected = null, int $passed = 0, ?int $runtime = null)
+    {
+        $s->update([
+            'status' => $status,
+            'error' => $error,
+            'errorneous_tc' => $input,
+            'expected_output' => $expected,
+            'passed_count' => $passed,
+            'runtime_ms' => $runtime,
+        ]);
+
+        // explored_problems keeps one row per (student, problem): attempted -> solved (never back).
+        $row = DB::table('explored_problems')->where('user_id', $s->user_id)->where('problem_id', $s->problem_id);
+        if ($status === 'right') {
+            $row->exists()
+                ? $row->where('status', '!=', 'solved')->update(['status' => 'solved', 'updated_at' => now()])
+                : DB::table('explored_problems')->insert(['user_id' => $s->user_id, 'problem_id' => $s->problem_id, 'status' => 'solved', 'created_at' => now(), 'updated_at' => now()]);
+        }
     }
 }

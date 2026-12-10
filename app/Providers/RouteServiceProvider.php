@@ -17,7 +17,7 @@ class RouteServiceProvider extends ServiceProvider
      *
      * @var string
      */
-    public const HOME = '/problems';
+    public const HOME = '/dashboard';
 
     /**
      * Define your route model bindings, pattern filters, and other route configuration.
@@ -27,6 +27,9 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(20)->by($request->user()?->id ?: $request->ip());
         });
+
+        RateLimiter::for('judge-run', fn (Request $r) => Limit::perMinute(config('judge.run_per_minute'))->by($r->user()?->id ?: $r->ip()));
+        RateLimiter::for('judge-submit', fn (Request $r) => Limit::perMinute(config('judge.submissions_per_minute'))->by($r->user()?->id ?: $r->ip()));
 
         $this->routes(function () {
             Route::middleware('api')

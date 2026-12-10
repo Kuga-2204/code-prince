@@ -11,7 +11,13 @@ class Topic extends Model
 {
     use HasFactory;
 
+    protected $fillable = ['name', 'course_id'];
+
     public $timestamps = false;
+
+    public function course() {
+        return $this->belongsTo(Course::class);
+    }
 
     public function problems(): BelongsToMany {
         return $this->belongsToMany(Problem::class, "related_topics");

@@ -22,9 +22,9 @@ defineProps({
     <Head title="Profile" />
 
     <AuthenticatedLayout>
-        <div class="py-12">
-            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-                <div class="p-4 sm:p-8 bg-white dark:bg-leetcode-backgroundlight shadow sm:rounded-lg">
+        <div class="mx-auto max-w-3xl">
+            <div class="space-y-6">
+                <div class="card p-5 sm:p-8">
                     <UpdateProfileInformationForm
                         :avatar-url="avatarImage"
                         :must-verify-email="mustVerifyEmail"
@@ -33,11 +33,11 @@ defineProps({
                     />
                 </div>
 
-                <div class="p-4 sm:p-8 bg-white dark:bg-leetcode-backgroundlight shadow sm:rounded-lg">
+                <div class="card p-5 sm:p-8">
                     <UpdatePasswordForm class="max-w-xl" />
                 </div>
 
-                <div class="p-4 sm:p-8 bg-white dark:bg-leetcode-backgroundlight shadow sm:rounded-lg">
+                <div class="card p-5 sm:p-8">
                     <DeleteUserForm class="max-w-xl" />
                 </div>
             </div>

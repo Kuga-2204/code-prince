@@ -16,9 +16,17 @@ class Problem extends Model
     protected $fillable = [
         'name',
         'description',
-        'tc_parameters'
+        'tc_parameters',
+        'course_id',
+        'is_published',
+        'time_limit_ms',
+        'memory_limit_kb',
     ];
     public $timestamps = false;
+
+    public function course(): BelongsTo {
+        return $this->belongsTo(Course::class);
+    }
 
     public function difficulty(): BelongsTo {
         return $this->belongsTo(Difficulty::class);

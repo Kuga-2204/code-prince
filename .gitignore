@@ -159,3 +159,9 @@ todo_info.txt
 soft_links/
 soft_links/*
 soft_links/*.*
+
+.env.production
+judge0.env
+
+# Local scratch databases
+/storage/*.sqlite

@@ -10,6 +10,8 @@ class Submission extends Model
 {
     use HasFactory;
 
+    protected $guarded = [];   // only ever written by server code
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

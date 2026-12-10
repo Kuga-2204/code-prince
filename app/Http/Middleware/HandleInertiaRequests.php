@@ -32,9 +32,13 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $request->user() ? $request->user()->only('id', 'name', 'email', 'is_admin', 'role', 'avatar_image') : null,
             ],
-            'judge0Domain' => env('JUDGE0_DOMAIN'),
+            'flash' => fn () => [
+                'success' => $request->session()->get('success'),
+                'error' => $request->session()->get('error'),
+                'import_errors' => $request->session()->get('import_errors'),
+            ],
         ];
     }
 }

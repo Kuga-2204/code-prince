@@ -2,54 +2,132 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
+use App\Jobs\RunSamplesJob;
+use App\Jobs\SubmitAndCheckAllTestcasesJob;
+use Illuminate\Support\Facades\Cache;
 use App\Models\Problem;
 use App\Models\Submission;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-use App\Jobs\SubmitAndCheckAllTestcasesJob;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\Rule;
 
 class SubmissionController extends Controller
 {
-    public function submitCode(Request $request)
+    /** Queue a run of the student's code on their own (sample / custom) inputs. Never touches hidden tests. */
+    public function run(Request $request, Problem $problem)
     {
-        $userId = $request->input("user_id");
-        $problemId = $request->input("problem_id");
+        $this->authorizeProblem($request, $problem);
+        $data = $request->validate([
+            'language_id' => ['required', Rule::in($this->languageIds())],
+            'code' => 'required|string|max:' . config('judge.max_code_bytes'),
+            'inputs' => 'required|array|min:1|max:5',
+            'inputs.*' => 'nullable|string|max:10000',
+        ]);
 
-        $submission = Submission::make();
-        $submission->user_id = $request->input("user_id");
-        $submission->status = "processing";
-        $submission->problem_id = $request->input("problem_id");
-        $submission->code = $request->input("code");
-        $submission->language_id = $request->input("language_id");
-        $submission->save();
+        $id = (string) \Illuminate\Support\Str::uuid();
+        Cache::put(RunSamplesJob::key($id), ['status' => 'queued', 'user_id' => $request->user()->id, 'problem_id' => $problem->id], 600);
+        RunSamplesJob::dispatch($id, $problem->id, (int) $data['language_id'], $data['code'], array_map('strval', $data['inputs']));
 
-        $user = User::find($userId);
-        $problem = Problem::find($problemId);
-        if (!($user->exploredProblems()->where("id", $problemId)->exists())) {
-            $user->exploredProblems()->attach($problem, [ "status" => "attempted" ]);
-        }
-
-        SubmitAndCheckAllTestcasesJob::dispatchSync($request->input("code"), $request->input("problem_id"), $request->input("language_id"), $submission->id);
-
-        $submission->refresh();
-        if ($submission->status == "right") {
-            $currentProblem = ($user->exploredProblems()->where("problem_id", "=", $problemId)->get())[0];
-            $currentProblem->pivot->status = "solved";
-            $currentProblem->pivot->save();
-        }
-
-        return response()->json($submission);
+        return response()->json(['id' => $id, 'status' => 'queued'], 202);
     }
 
-    public function getSubmissions(string $problemId, string $userId)
+    /** Poll for the outcome of a run. */
+    public function runStatus(Request $request, Problem $problem, string $runId)
     {
-        $submissions = User::find($userId)->submissions()->where('problem_id', $problemId)->orderByDesc("created_at")->get();
-        return response()->json($submissions);
+        $state = Cache::get(RunSamplesJob::key($runId));
+        abort_unless($state && $state['user_id'] === $request->user()->id && $state['problem_id'] === $problem->id, 404);
+        return response()->json(\Illuminate\Support\Arr::except($state, ['user_id', 'problem_id']));
     }
 
-    public function getErrorneousTc(Submission $submission)
+    /** Queue a full judging of the code against every test case. */
+    public function submit(Request $request, Problem $problem)
     {
-        return response(str_replace("\n", "<br>", $submission->errorneous_tc));
+        $this->authorizeProblem($request, $problem);
+        $data = $request->validate([
+            'language_id' => ['required', Rule::in($this->languageIds())],
+            'code' => 'required|string|max:' . config('judge.max_code_bytes'),
+        ]);
+        $user = $request->user();
+
+        $submission = Submission::create([
+            'user_id' => $user->id,
+            'problem_id' => $problem->id,
+            'language_id' => $data['language_id'],
+            'code' => $data['code'],
+            'status' => 'queued',
+            'total_count' => $problem->testcases()->count(),
+        ]);
+
+        if (!$user->exploredProblems()->where('problems.id', $problem->id)->exists()) {
+            $user->exploredProblems()->attach($problem->id, ['status' => 'attempted', 'created_at' => now(), 'updated_at' => now()]);
+        }
+
+        SubmitAndCheckAllTestcasesJob::dispatch($data['code'], $problem->id, (int) $data['language_id'], $submission->id);
+
+        return response()->json($this->present($submission, $problem), 202);
+    }
+
+    public function show(Request $request, Submission $submission)
+    {
+        abort_unless($submission->user_id === $request->user()->id || $request->user()->is_admin, 403);
+
+        // Anything still pending after 5 minutes lost its worker (restart, crash): close it so the page stops waiting.
+        if (in_array($submission->status, ['queued', 'processing'], true) && $submission->created_at->lt(now()->subMinutes(5))) {
+            $submission->update(['status' => 'error', 'error' => 'Judging was interrupted. Please submit again.']);
+        }
+        return response()->json($this->present($submission, $submission->problem, withCode: true));
+    }
+
+    public function index(Request $request, Problem $problem)
+    {
+        $this->authorizeProblem($request, $problem);
+        return response()->json(
+            Submission::where('user_id', $request->user()->id)->where('problem_id', $problem->id)
+                ->latest('id')->limit(50)
+                ->get(['id', 'status', 'language_id', 'runtime_ms', 'passed_count', 'total_count', 'created_at'])
+        );
+    }
+
+    /* ----------------------------------------------------------------- */
+
+    private function present(Submission $s, Problem $problem, bool $withCode = false): array
+    {
+        // Only reveal failing test data when that test is a visible sample.
+        $isSample = $s->errorneous_tc !== null
+            && $problem->testcases()->where('is_trivial', true)->where('testcase', $s->errorneous_tc)->exists();
+
+        return [
+            'id' => $s->id,
+            'status' => $s->status,
+            'language_id' => $s->language_id,
+            'passed_count' => $s->passed_count,
+            'total_count' => $s->total_count,
+            'runtime_ms' => $s->runtime_ms,
+            'error' => $s->error,
+            'errorneous_tc' => $isSample ? $s->errorneous_tc : null,
+            'expected_output' => $isSample ? $s->expected_output : null,
+            'created_at' => $s->created_at,
+            'code' => $withCode ? $s->code : null,
+        ];
+    }
+
+    private function sampleExpected(string $input, ?Problem $problem): ?string
+    {
+        return $problem?->testcases()->where('is_trivial', true)->where('testcase', $input)->value('expected_output');
+    }
+
+    private function authorizeProblem(Request $request, Problem $problem): void
+    {
+        abort_unless($request->user()->canAccessProblem($problem), 403, 'You are not enrolled in this course.');
+    }
+
+    private function languageIds(): array
+    {
+        return collect(config('judge.languages'))->pluck('id')->all();
+    }
+
+    private function judgeHeaders(): array
+    {
+        return array_filter(['X-Auth-Token' => config('judge.auth_token')]);
     }
 }

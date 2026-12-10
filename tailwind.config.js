@@ -1,39 +1,43 @@
 import defaultTheme from "tailwindcss/defaultTheme";
 import forms from "@tailwindcss/forms";
 
+const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
 /** @type {import('tailwindcss').Config} */
 export default {
+    darkMode: "class",
     content: [
-        "./vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php",
-        "./storage/framework/views/*.php",
         "./resources/views/**/*.blade.php",
         "./resources/js/**/*.vue",
+        "./resources/js/**/*.js",
     ],
-
     theme: {
         extend: {
             fontFamily: {
-                sans: ["Figtree", ...defaultTheme.fontFamily.sans],
+                sans: ["Inter", "Figtree", ...defaultTheme.fontFamily.sans],
+                mono: ["JetBrains Mono", "Menlo", "Consolas", ...defaultTheme.fontFamily.mono],
             },
             colors: {
-                leetcode: {
-                    background: "#1A1A1A",
-                    backgroundlight: "#282828",
-                    backgroundlighter: "#3E3E3E",
-                    textdark: "#3D3D3E",
-                    text: "#C2C4C7",
-                    textlight: "#FFFFFF",
-                    green: "#28934D",
-                    "green-light": "#00D04A",
-                    purple: "#8748A7",
-                    blue: "#1174D8",
-                    red: "#FF3E3E",
-                    yellow: "#FFC01E",
-                    navbar: "#282828",
-                },
+                app: v("bg-app"),          // page background
+                layer1: v("bg-layer1"),    // cards, panels
+                layer2: v("bg-layer2"),    // inputs, hovered rows
+                layer3: v("bg-layer3"),    // active / pressed
+                line: v("line"),           // borders & dividers
+                fg: v("fg"),               // primary text
+                muted: v("fg-muted"),      // secondary text
+                faint: v("fg-faint"),      // tertiary text
+                brand: { DEFAULT: v("brand"), hover: v("brand-hover") },
+                easy: v("easy"),
+                medium: v("medium"),
+                hard: v("hard"),
+                ok: v("ok"),
+                danger: v("danger"),
+                info: v("info"),
+            },
+            boxShadow: {
+                pop: "0 8px 30px rgb(0 0 0 / 0.25)",
             },
         },
     },
-
-    plugins: [forms],
+    plugins: [forms({ strategy: "class" })],
 };

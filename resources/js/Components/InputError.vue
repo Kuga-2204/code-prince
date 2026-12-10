@@ -8,8 +8,6 @@ defineProps({
 
 <template>
     <div v-show="message">
-        <p class="text-sm text-red-600 dark:text-leetcode-red">
-            {{ message }}
-        </p>
+        <p class="field-error">{{ message }}</p>
     </div>
 </template>
