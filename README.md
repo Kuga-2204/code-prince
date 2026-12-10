@@ -1,24 +1,275 @@
+# Code Prince
 
-# About
+A coding-practice platform for colleges. Administrators publish courses and problems, enrol faculty and students from spreadsheets, and students solve problems in an in-browser editor. Every submission is compiled and run in a sandbox and judged against hidden test cases. Faculty get class dashboards and downloadable reports.
 
-This project is an online coding platform that tries to replicate LeetCode. The main features are running code, evaluating code output against problem-specific testcases stored in the database. It also includes a themed editor and local storage for code.
+There is **no public signup**. Every account is created by an administrator, and a temporary password is emailed to the new user.
 
-The website is **securely** hosted here [https://43.205.241.164/](https://43.205.241.164/).
+- [Features](#features)
+- [Architecture](#architecture)
+- [Tech stack](#tech-stack)
+- [How judging works](#how-judging-works)
+- [Data model](#data-model)
+- [Roles and access rules](#roles-and-access-rules)
+- [HTTP routes](#http-routes)
+- [Spreadsheet imports](#spreadsheet-imports)
+- [Configuration](#configuration)
+- [Local development](#local-development)
+- [Production deployment](#production-deployment)
+- [Operations](#operations)
+- [Testing](#testing)
+- [Security notes](#security-notes)
+- [Limitations](#limitations)
+- [Project layout](#project-layout)
 
-**Note**: Email verification is disabled to encourage more user interaction with the website. You can freely use a fake email for registering. However there are no password recovery options currently.
+## Features
 
-# Tech Stack
+| Role | Capabilities |
+| --- | --- |
+| **Admin** | Bulk-register faculty and students from Excel/CSV, add/edit/delete people by hand, reset passwords, create courses with topics, create problems with test cases (CSV upload), overall progress and leaderboard, filters by year, dept, section and faculty |
+| **Faculty** | List of mapped courses, per-course dashboard (student count, top students, solved by difficulty), filterable student table, **Generate report** CSV (reg no, name, solved Easy/Medium/Hard, total) |
+| **Student** | Home with enrolled courses and progress, course page grouped by topic, split-pane editor (statement left, code right), **Run** on sample/custom inputs, **Submit** against all test cases, submission history, dashboard with course-wise progress, a daily activity heat map, and a per-course leaderboard showing own rank out of all students in the course |
 
-- **Laravel** - Backend.
-- **Vue** - Frontned.
-- **MySQL** - Database.
-- **Nginx** - Web server to handle HTTPS/SSL.
-- **Inertia.js** - Glue between Vue and Laravel. The resulting app is a SPA.
-- **Judge0** - API for Code execution. It is provided as a docker container.
-- **Ace** - Customizable code editor.
-- **AWS EC2** - Provides a machine and a public IP address.
-- **SSL For Free** - SSL certificate.
+Supported languages: Python 3, C++, C, Java (class must be named `Main`) and JavaScript.
 
-# Contact Me
+## Architecture
 
-If you are looking for a Junior Software Developer for Laravel/PHP and you like my work, you can contact me through [LinkedIn](https://www.linkedin.com/in/riyangonsalves/). Any and all criticism of the project is also welcome, through LinkedIn or by submitting an issue in this project's repo.
+```mermaid
+flowchart LR
+    B[Browser<br/>Vue 3 + Inertia] -->|HTTPS 443| W[web<br/>FrankenPHP + Laravel]
+    W --> M[(MySQL 8)]
+    W -->|enqueue jobs| R[(Redis)]
+    R --> Q[queue workers x2<br/>php artisan queue:work]
+    Q -->|batch submit + poll| J[Judge0 server]
+    J --> JR[(judge-redis)]
+    J --> JD[(judge-db<br/>Postgres)]
+    JW[Judge0 workers x2<br/>isolate sandbox] --> JR
+    JW --> JD
+    Q --> M
+    W -->|SMTP 587| G[Gmail SMTP]
+```
+
+Everything runs as Docker Compose services on **one VM**. Only `web` publishes ports (80 and 443). MySQL, Redis and Judge0 are reachable only on the private Compose network.
+
+| Service | Image | Purpose |
+| --- | --- | --- |
+| `web` | `codeprince-app` (built from `Dockerfile`) | Laravel app served by FrankenPHP (Caddy + PHP), automatic Let's Encrypt HTTPS. Runs migrations on start when `RUN_MIGRATIONS=1` |
+| `queue` (x2) | `codeprince-app` | `php artisan queue:work redis --sleep=1 --tries=1 --timeout=120`: judging and Run jobs |
+| `mysql` | `mysql:8.0` | Application database |
+| `redis` | `redis:7-alpine` | Laravel queue, password protected |
+| `server` (hostname `judge0`) | `judge0/judge0:1.13.1` | Judge0 REST API |
+| `worker` (x2) | `judge0/judge0:1.13.1` | Compiles and runs code in the `isolate` sandbox |
+| `judge-db`, `judge-redis` | `postgres:16.2`, `redis:7.2.4` | Judge0's own state, configured in `judge0.env` |
+
+## Tech stack
+
+- **Backend:** PHP 8.3, Laravel 10, Laravel Queue (Redis), Laravel Mail (SMTP)
+- **Frontend:** Vue 3, Inertia.js, Tailwind CSS, Vite, Ziggy, Axios, Ace editor
+- **Data:** MySQL 8 (production), SQLite (local and tests), Redis
+- **Execution:** Judge0 CE 1.13.1
+- **Serving:** FrankenPHP (Caddy) with automatic HTTPS
+- **Infrastructure:** Docker Compose on a single Ubuntu VM
+- **Tests:** PHPUnit feature tests
+
+## How judging works
+
+There is no `Solution` class. A submission is a complete program that reads standard input and writes standard output.
+
+**Submit**
+
+1. `SubmissionController@submit` validates the request, stores a `submissions` row as `queued` and dispatches `SubmitAndCheckAllTestcasesJob`.
+2. A queue worker loads every test case (sample and hidden) and posts one batch to Judge0 (`POST /submissions/batch`) with source code, language id, stdin, CPU time limit and memory limit.
+3. A Judge0 worker compiles and runs each item in the sandbox and reports status, stdout, stderr, time and memory.
+4. The job polls the batch, compares each output with the expected output using `Judge::sameOutput` (ignores trailing whitespace and line endings), then sets the submission to `right`, `wrong`, `error` or `tle`, with `passed_count` and `runtime_ms`.
+5. On a pass the problem is recorded as solved in `explored_problems`.
+6. The browser polls `GET /submissions/{id}` until the status is final.
+
+**Run** uses the same Judge0 path, but only with the problem's sample inputs or the student's own inputs, and never touches hidden tests. `POST /problems/{problem}/run` returns `202` with an id at once; `RunSamplesJob` stores its outcome in the cache for 10 minutes, and the browser polls `GET /problems/{problem}/run/{runId}`. Results are visible only to the user who started the run. Queuing runs keeps web threads free when a whole class presses Run together.
+
+**Failure handling**
+
+- Jobs use `$tries = 1` with a `failed()` handler that marks the submission `error` ("Judging was interrupted. Please submit again.").
+- `SubmissionController@show` closes any submission still `queued` or `processing` after 5 minutes as `error`, so nothing stays stuck.
+- Per-user rate limits: 10 submits per minute and 30 runs per minute (`config/judge.php`).
+- Java and JavaScript get a higher memory floor (`min_memory_kb`) because the JVM and V8 reserve large address space.
+
+## Data model
+
+| Group | Tables |
+| --- | --- |
+| Accounts | `users` (adds `role` = admin/faculty/student, reg no, dept, year, section, phone; `is_admin` kept in sync), `password_reset_tokens` |
+| Courses | `courses` (code, name, description, active), `course_user` (enrolment), `course_faculty` (faculty assignment with optional dept, year, section), `faculty_student` (explicit mapping) |
+| Problems | `problems`, `difficulties`, `topics`, `related_topics`, `similar_problems`, `examples`, `hints`, `constraints`, `scaffholdings` (starter code per language), `testcases` (input, expected output, `is_trivial` marks samples) |
+| Activity | `submissions` (code, language, status, passed count, runtime), `explored_problems` (per user per problem: attempted or solved, with timestamps) |
+| Framework | `jobs`, `failed_jobs`, `personal_access_tokens`, `migrations` |
+
+The leaderboard, heat map and faculty reports are derived from `explored_problems` and `submissions` at request time. Nothing is pre-computed.
+
+## Roles and access rules
+
+- `EnsureRole` middleware (`role:student`, `role:faculty,admin`) guards the student and faculty areas; the `admin` middleware guards `/admin`.
+- `GET /dashboard` redirects each role to its own home.
+- A **student** can open only the courses they are enrolled in, and only published problems.
+- A **faculty** member sees a student when the student is enrolled in one of the faculty's courses **and** either is mapped to them (`faculty_student`) or matches a `course_faculty` assignment (course plus optional dept, year, section).
+- Report CSVs neutralise cells that start with `=`, `+`, `-` or `@` to prevent spreadsheet formula injection.
+
+## HTTP routes
+
+Routes are in `routes/web.php` and `routes/auth.php`. Registration routes are removed.
+
+| Area | Routes |
+| --- | --- |
+| Auth | login, logout, forgot/reset password, confirm password, email verification |
+| Student | `/dashboard`, `/progress`, `/courses/{course}`, `/problems`, `/problems/{problem}`, `POST /problems/{problem}/run`, `GET /problems/{problem}/run/{runId}`, `POST /problems/{problem}/submit`, `GET /problems/{problem}/submissions`, `GET /submissions/{submission}` |
+| Faculty | `/faculty`, `/faculty/courses/{course}`, `/faculty/courses/{course}/report` |
+| Admin | `/admin`, `/admin/students` (index, import, template, store, show, update, destroy), `/admin/faculty` (same set), `/admin/accounts/{user}/reset-password`, `/admin/courses` (resource, add/remove students, topics), `/admin/problems` (resource) and `/admin/problems/{problem}/testcases` (list, import, export, delete), `/admin/testcases/template` |
+
+## Spreadsheet imports
+
+Both uploads accept `.xlsx` or `.csv`. Row 1 holds the headings. Matching ignores case and any text in brackets, and the admin pages have a **Template** button. The reader is dependency-free (`ZipArchive` and `SimpleXML`) in `app/Services/SpreadsheetReader.php`. Upload **faculty first**, then students.
+
+**Faculty sheet:** Faculty Id (required, unique), Name, Gmail Id (required, unique), Mobile No, Course Handled, Dept, Year, Section. A person who teaches several courses or sections gets one row per course or section; re-uploading replaces their assignments.
+
+**Student sheet:** Reg No (required, unique), Name, Gmail Id (required, unique), Year, Dept, Section, Phone No, Courses (codes separated by commas), Faculty Ids (separated by commas).
+
+- Course codes must already exist, otherwise the row is reported as an error.
+- Re-uploading updates people and does **not** change passwords or resend email.
+- New accounts get a random 10-character password, emailed through `AccountCreated`.
+- The result page lists failed rows with the reason.
+
+**Test-case CSV** for a problem: columns `input`, `expected_output`, `is_sample` (1 = shown to students and used by Run).
+
+```csv
+input,expected_output,is_sample
+"3
+1 2 3",6,1
+"2
+-5 5",0,1
+"1
+-7",-7,0
+```
+
+## Configuration
+
+Copy `deploy/.env.production.example` to `.env.production` and `deploy/judge0.env.example` to `judge0.env`, then replace every `CHANGE_ME`. Neither file may be committed (both are ignored).
+
+| Variable | Meaning |
+| --- | --- |
+| `APP_URL`, `SERVER_NAME` | Public URL, and the bare host name Caddy requests a certificate for |
+| `APP_KEY` | Generate with `php artisan key:generate --show` |
+| `DB_*`, `DB_ROOT_PASSWORD` | MySQL connection |
+| `REDIS_HOST`, `REDIS_PASSWORD`, `QUEUE_CONNECTION=redis` | Queue backend |
+| `JUDGE0_URL` | `http://judge0:2358` on the Compose network |
+| `JUDGE0_AUTH_TOKEN` | Optional Judge0 token |
+| `MAIL_*` | Gmail SMTP: host `smtp.gmail.com`, port 587, TLS, an **App Password** (needs 2-step verification) |
+
+`judge0.env` holds Judge0's Redis and Postgres settings, `MAX_CPU_TIME_LIMIT`, `MAX_WALL_TIME_LIMIT`, `MAX_MEMORY_LIMIT` and `MAX_QUEUE_SIZE` (2000, so a burst of runs queues instead of being rejected).
+
+App-level limits are in `config/judge.php`: languages and ids, `max_code_bytes` (65535), `submissions_per_minute` (10) and `run_per_minute` (30).
+
+## Local development
+
+Requirements: PHP 8.3 with the `zip`, `pdo_sqlite` and `bcmath` extensions, Composer, Node 20, Docker.
+
+```bash
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite          # DB_CONNECTION=sqlite in .env
+php artisan migrate --seed              # seeds difficulty levels plus demo users, a course and problems
+
+docker compose up -d                    # local Judge0 stack (docker-compose.yml)
+npm run dev                             # Vite
+php artisan serve
+php artisan queue:work                  # needed for Submit and Run
+```
+
+Notes for **Docker Desktop**: it uses cgroup v2, which Judge0 1.13.1 cannot use, so `docker/judge0.conf` enables the per-process limit fallback. Java does not work in this mode; use the production VM to test Java. If the page is blank, delete a stale `public/hot` file left by a stopped Vite dev server.
+
+Create an administrator at any time:
+
+```bash
+php artisan app:create-admin admin@example.com "Admin Name"   # prompts for a password (min 10 chars)
+```
+
+## Production deployment
+
+The reference setup is one Azure VM (2 vCPU, 4 GB, Ubuntu 22.04 or 24.04) with a DuckDNS host name. Any Ubuntu VM with a public IP works.
+
+1. **Prepare the VM:** run `sudo bash deploy/setup-vm.sh`. It installs Docker, switches the kernel to **cgroup v1** (`systemd.unified_cgroup_hierarchy=0`, required by Judge0's sandbox), opens only SSH, 80 and 443 in `ufw`, adds 4 GB of swap, and reboots. Also open ports 80 and 443 in the cloud firewall.
+2. **Point DNS** at the VM's public IP, and wait until it resolves.
+3. **Upload the code** to `~/codeprince`, then create `.env.production` and `judge0.env`.
+4. **Build and start:**
+
+   ```bash
+   docker build -t codeprince-app .
+   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --scale queue=2 --scale worker=2
+   ```
+
+5. **Create the first admin:** `docker exec -it codeprince-web-1 php artisan app:create-admin you@example.com "Your Name"`.
+6. Open `https://<your-host>`. Caddy obtains the certificate on first start.
+
+`deploy/entrypoint.sh` runs on container start: it retries `php artisan migrate --force` up to 30 times (so `web` waits for MySQL), seeds the difficulty levels, and caches config and views. Route caching is intentionally not used because `routes/web.php` contains closures.
+
+**Redeploying after a code change**
+
+```bash
+docker build -t codeprince-app .
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d --force-recreate --scale queue=2 --scale worker=2
+```
+
+## Operations
+
+- **Status:** `docker compose -f docker-compose.prod.yml --env-file .env.production ps`
+- **Logs:** `docker logs -f codeprince-web-1`, or `codeprince-queue-1`, `codeprince-server-1`, `codeprince-worker-1`
+- **Stop and start:** stop the VM from the cloud portal as **deallocated** to stop compute billing. On start, containers restart by themselves; allow about 3 minutes.
+- **Capacity (2 vCPU, 4 GB):** about 30 to 50 students coding at once. A load test of 100 simultaneous Run requests completed with 100 of 100 correct results, with a median wait of about 27 seconds and no errors. Resize the VM for exams; nothing else needs to change.
+- **Mail:** Gmail allows roughly 500 messages a day. Mail from a free dynamic-DNS host name often lands in spam; a proper domain, or a transactional provider with DKIM, improves delivery.
+- **Backups are not configured.** Schedule a nightly `mysqldump` of the `mysql` container before storing important records.
+- **Judge0 sizing:** `MAX_QUEUE_SIZE` bounds how many runs can wait. Add more `worker` replicas, or a larger VM, to raise throughput.
+
+## Testing
+
+```bash
+php artisan test
+```
+
+The suite uses SQLite in memory, a synchronous queue and a faked Judge0 (`Http::fake`). It covers imports (xlsx and csv, header aliases, re-upload without duplicates), roles and redirects, faculty scoping and reports, rank calculation, the CSV-injection guard, manual CRUD, problem creation with test cases, stuck-submission expiry, and queued Run polling including ownership and judge-down handling.
+
+## Security notes
+
+- No public registration; every account is admin-created. Passwords are hashed (bcrypt).
+- Student code runs only inside Judge0's `isolate` sandbox with CPU, wall-time and memory limits. Judge0 is never published outside the Compose network.
+- The Judge0 container is **privileged**, which the sandbox needs. Keep the VM firewall tight and do not run other workloads on it.
+- Secrets live only in `.env.production` and `judge0.env` on the server. Both are in `.gitignore`.
+- Throttling on Run and Submit is per user. Uploaded spreadsheets are parsed server-side and never executed.
+
+## Limitations
+
+- Output is compared as text. Problems with several valid answers, or floating-point tolerances, need a custom checker, which does not exist yet.
+- No LeetCode-style function templates; programs read stdin and write stdout.
+- Single VM, so the website, database and judge share CPU and memory. Heavy judging slows the whole site.
+- No automatic backups and no email-delivery monitoring.
+
+## Project layout
+
+```
+app/
+  Console/Commands/CreateAdmin.php        app:create-admin
+  Http/Controllers/                       Student, Faculty and Auth controllers
+  Http/Controllers/Admin/                 Students, Faculty, Courses, Problems, Testcases, Accounts, Dashboard
+  Http/Middleware/EnsureRole.php          Role guard
+  Jobs/SubmitAndCheckAllTestcasesJob.php  Full judging
+  Jobs/RunSamplesJob.php                  Queued Run
+  Mail/AccountCreated.php                 Temporary-password email
+  Services/                               Judge, Progress, Roster, SpreadsheetReader, TestcaseCsv
+config/judge.php                          Languages, limits, Judge0 URL
+database/migrations/                      Schema (courses and roles added 2026-12)
+deploy/                                   Caddyfile, entrypoint, setup-vm.sh, env examples
+docker/judge0.conf                        Local Judge0 settings
+docker-compose.yml                        Local Judge0 stack
+docker-compose.prod.yml                   Production stack
+Dockerfile                                Multi-stage: composer, node assets, FrankenPHP runtime
+resources/js/                             Inertia pages, layouts, components, composables
+tests/Feature/                            PHPUnit tests
+```
