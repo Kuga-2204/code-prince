@@ -181,7 +181,7 @@ php artisan migrate --seed              # seeds difficulty levels plus demo user
 docker compose up -d                    # local Judge0 stack (docker-compose.yml)
 npm run dev                             # Vite
 php artisan serve
-php artisan queue:work                  # needed for Submit and Run
+php artisan queue:work --queue=submit,run,default   # needed for Submit and Run
 ```
 
 Notes for **Docker Desktop**: it uses cgroup v2, which Judge0 1.13.1 cannot use, so `docker/judge0.conf` enables the per-process limit fallback. Java does not work in this mode; use the production VM to test Java. If the page is blank, delete a stale `public/hot` file left by a stopped Vite dev server.
@@ -218,6 +218,17 @@ docker build -t codeprince-app .
 docker compose -f docker-compose.prod.yml --env-file .env.production up -d --force-recreate --scale queue=2 --scale worker=2
 ```
 
+## Two-machine production (recommended for lab sessions)
+
+Machine A (trusted) runs `web`, `queue`, MySQL and Redis. Machine B (untrusted code) runs only Judge0 and holds no application secrets. The one-VM stack above remains as a fallback.
+
+1. **Machine B:** `sudo bash deploy/setup-vm.sh` (cgroup v1), copy `deploy/judge0.env.example` to `judge0.env` and set `AUTHN_TOKEN`, then `JUDGE0_BIND=<private ip> docker compose -f docker-compose.judge.yml up -d` and `sudo bash deploy/firewall-judge.sh <Machine A private ip>`.
+2. **Machine A:** in `.env.production` set `JUDGE0_URL=http://<Machine B private ip>:2358` and the same token as `JUDGE0_AUTH_TOKEN`, then `docker compose -f docker-compose.app.yml --env-file .env.production up -d --build`.
+3. **Backups:** schedule `deploy/backup-mysql.sh` (nightly, more often on lab days) and restore one dump to prove it works.
+4. **Scale:** add judge capacity by raising `worker` replicas on Machine B first. Watch the time a Run waits in the queue, not the user count.
+
+`.env.production.example` now uses Redis for sessions and cache and names separate `run` and `submit` queues; workers start with `--queue=submit,run,default`. Switching sessions to Redis logs everyone out once. A new migration adds indexes on `testcases`, `explored_problems` and `submissions`. Run results are polled after 0.6 s five times, then every 1.5 s.
+
 ## Operations
 
 - **Status:** `docker compose -f docker-compose.prod.yml --env-file .env.production ps`
@@ -248,7 +259,7 @@ The suite uses SQLite in memory, a synchronous queue and a faked Judge0 (`Http::
 
 - Output is compared as text. Problems with several valid answers, or floating-point tolerances, need a custom checker, which does not exist yet.
 - No LeetCode-style function templates; programs read stdin and write stdout.
-- Single VM, so the website, database and judge share CPU and memory. Heavy judging slows the whole site.
+- On the one-VM stack the website, database and judge share CPU and memory, so heavy judging slows the whole site. The two-machine setup above removes that.
 - No automatic backups and no email-delivery monitoring.
 
 ## Project layout
