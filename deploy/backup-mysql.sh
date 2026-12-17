@@ -18,5 +18,6 @@ docker compose -f "$COMPOSE_FILE" --env-file .env.production exec -T mysql \
 if [ "$(stat -c %s "$FILE")" -lt 1024 ]; then echo "backup looks empty: $FILE" >&2; rm -f "$FILE"; exit 1; fi
 
 find "$OUT_DIR" -name 'codeprince-*.sql.gz' -mtime +14 -delete
-if [ -n "${BACKUP_REMOTE:-}" ]; then rsync -a "$FILE" "$BACKUP_REMOTE"; fi
+if [ -n "${BACKUP_REMOTE:-}" ]; then rsync -a "$FILE" "$BACKUP_REMOTE"
+else echo "WARNING: BACKUP_REMOTE is not set; this dump lives on the same machine as the database and will not survive its loss." >&2; fi
 echo "backup written: $FILE"

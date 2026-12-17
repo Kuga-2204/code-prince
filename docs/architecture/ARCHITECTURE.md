@@ -4,14 +4,14 @@ Reverse-engineered from the repository at commit `9d51348` (`kuga-2204/code-prin
 
 | Diagram | Editable source | Image |
 | --- | --- | --- |
-| High-level system architecture | [`system-architecture.mmd`](system-architecture.mmd) | [SVG](system-architecture.svg) · [PNG](system-architecture.png) |
-| Component architecture | [`component-architecture.mmd`](component-architecture.mmd) | [SVG](component-architecture.svg) · [PNG](component-architecture.png) |
-| Database ER diagram | [`database-er-diagram.mmd`](database-er-diagram.mmd) | [SVG](database-er-diagram.svg) · [PNG](database-er-diagram.png) |
-| Authentication flow | [`authentication-flow.mmd`](authentication-flow.mmd) | [SVG](authentication-flow.svg) · [PNG](authentication-flow.png) |
-| Data flow | [`data-flow-diagram.mmd`](data-flow-diagram.mmd) | [SVG](data-flow-diagram.svg) · [PNG](data-flow-diagram.png) |
-| Distributed infrastructure (proposed) | [`distributed-infrastructure.mmd`](distributed-infrastructure.mmd) | [SVG](distributed-infrastructure.svg) · [PNG](distributed-infrastructure.png) |
-| Code execution pipeline | [`code-execution-pipeline.mmd`](code-execution-pipeline.mmd) | [SVG](code-execution-pipeline.svg) · [PNG](code-execution-pipeline.png) |
-| Scalability and deployment evolution | [`scalability-evolution.mmd`](scalability-evolution.mmd) | [SVG](scalability-evolution.svg) · [PNG](scalability-evolution.png) |
+| High-level system architecture | [`system-architecture.mmd`](system-architecture.mmd) | [SVG](system-architecture.svg) |
+| Component architecture | [`component-architecture.mmd`](component-architecture.mmd) | [SVG](component-architecture.svg) |
+| Database ER diagram | [`database-er-diagram.mmd`](database-er-diagram.mmd) | [SVG](database-er-diagram.svg) |
+| Authentication flow | [`authentication-flow.mmd`](authentication-flow.mmd) | [SVG](authentication-flow.svg) |
+| Data flow | [`data-flow-diagram.mmd`](data-flow-diagram.mmd) | [SVG](data-flow-diagram.svg) |
+| Distributed infrastructure (proposed) | [`distributed-infrastructure.mmd`](distributed-infrastructure.mmd) | [SVG](distributed-infrastructure.svg) |
+| Code execution pipeline | [`code-execution-pipeline.mmd`](code-execution-pipeline.mmd) | [SVG](code-execution-pipeline.svg) |
+| Scalability and deployment evolution | [`scalability-evolution.mmd`](scalability-evolution.mmd) | [SVG](scalability-evolution.svg) |
 
 Companion documents: [SCALABILITY.md](SCALABILITY.md) (distributed design, bottlenecks, improvement order) and [DEPLOYMENT.md](DEPLOYMENT.md) (environments, CI/CD, configuration).
 
@@ -40,7 +40,7 @@ Only `web` publishes ports (80 and 443). Outbound, the app uses Gmail SMTP, and 
 | Backend | PHP (`^8.1` in `composer.json`; 8.3 in the README and Docker image), Laravel 10, Eloquent ORM, Laravel Queue, Laravel Mail | `composer.json`, `README.md` |
 | Auth | Laravel Breeze scaffolding, session guard, bcrypt hashing | `routes/auth.php`, `User` casts |
 | Database | MySQL 8 (production), SQLite (local and tests) | `docker-compose.prod.yml`, `.env.example`, README |
-| Queue and cache | Redis 7 for the queue; **file driver** for cache and sessions | `deploy/.env.production.example` |
+| Queue, cache, sessions | Redis 7 (queue db 0, cache and sessions db 1); the old `.env` template used the file driver | `deploy/.env.production.example` |
 | Code execution | Judge0 CE 1.13.1 (server, workers, Postgres, Redis) | `docker-compose.prod.yml`, `app/Services/Judge.php` |
 | Serving | FrankenPHP with Caddy, automatic HTTPS | `deploy/Caddyfile` |
 | Infrastructure | Docker Compose on one Ubuntu VM, `deploy/setup-vm.sh` | `deploy/` |
@@ -136,7 +136,7 @@ See the [authentication flow](authentication-flow.svg).
 ## Gaps and unclear details
 
 - **Backups:** none configured; MySQL, Redis and Judge0 data live in Docker volumes on the single VM.
-- **Single point of failure and scaling:** everything runs on one VM, and file-based sessions and cache mean the `web` container cannot be scaled out without moving them to Redis or the database.
+- **Single point of failure and scaling:** `docker-compose.prod.yml` runs everything on one VM. Sessions and cache now live in Redis, so the `web` container can be scaled out; `docker-compose.app.yml` + `docker-compose.judge.yml` split off the untrusted Judge0 machine.
 - **Email verification is not enforced** (see section 3). Because accounts are admin-created this matters little today, but the routes suggest otherwise.
 - **Dead or legacy code:** `Description` and `TcParameter` models have no migrations or table. `UserController` has no route. `similar_problems` and `related_topics` are used by models but have no constraints.
 - **Admin and faculty asymmetries:** `/progress` is student-only (`role:student`), and `GET /submissions/{id}` allows the owner or an admin but not faculty. This may be intended but is not documented.
@@ -148,6 +148,6 @@ See the [authentication flow](authentication-flow.svg).
 
 ## Production planning set (300 concurrent students)
 
-Documents: [EXISTING-ARCHITECTURE](EXISTING-ARCHITECTURE.md) · [RECOMMENDED-ARCHITECTURE](RECOMMENDED-ARCHITECTURE.md) · [SCALABILITY-PLAN](SCALABILITY-PLAN.md) · [CAPACITY-PLANNING](CAPACITY-PLANNING.md) · [PERFORMANCE-TESTING](PERFORMANCE-TESTING.md) · [SECURITY-ARCHITECTURE](SECURITY-ARCHITECTURE.md) · [DEPLOYMENT-PLAN](DEPLOYMENT-PLAN.md) · [COST-ANALYSIS](COST-ANALYSIS.md)
+Documents: [EXISTING-ARCHITECTURE](EXISTING-ARCHITECTURE.md) · [RECOMMENDED-ARCHITECTURE](RECOMMENDED-ARCHITECTURE.md) · [SCALABILITY](SCALABILITY.md) · [CAPACITY-PLANNING](CAPACITY-PLANNING.md) · [PERFORMANCE-TESTING](PERFORMANCE-TESTING.md) · [SECURITY-ARCHITECTURE](SECURITY-ARCHITECTURE.md) · [DEPLOYMENT](DEPLOYMENT.md) · [COST-ANALYSIS](COST-ANALYSIS.md)
 
 Diagrams: [recommended production](recommended-production-architecture.svg) · [VPS deployment](vps-deployment-architecture.svg) · [queue and workers](queue-worker-architecture.svg) · [300-user workload](workload-300-users.svg) · [failure recovery](failure-recovery-architecture.svg)

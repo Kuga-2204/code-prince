@@ -42,7 +42,7 @@ flowchart LR
     subgraph A["Machine A: application (trusted)"]
         W[web<br/>FrankenPHP + Laravel] --> M[(MySQL 8)]
         W -->|enqueue run / submit| R[(Redis<br/>queues, sessions, cache)]
-        R --> Q[queue workers<br/>queue:work --queue=submit,run,default]
+        R --> Q[queue workers<br/>submit pool + run pool]
         Q --> M
         W -->|SMTP 587| G[Gmail SMTP]
     end
@@ -58,9 +58,9 @@ flowchart LR
 | Service | Machine | Image | Purpose |
 | --- | --- | --- | --- |
 | `web` | A | `codeprince-app` (built from `Dockerfile`) | Laravel app served by FrankenPHP (Caddy + PHP), automatic Let's Encrypt HTTPS. Runs migrations on start when `RUN_MIGRATIONS=1`. Only service that publishes ports (80, 443) |
-| `queue` (x6) | A | `codeprince-app` | `php artisan queue:work redis --queue=submit,run,default --sleep=1 --tries=1 --timeout=120`. Sends jobs to Judge0 over HTTP and waits; runs no student code. One worker holds one job, so the worker count is the number of runs in flight |
+| `queue-submit` (x4), `queue-run` (x2) | A | `codeprince-app` | `php artisan queue:work redis --queue=submit,run,default` and `--queue=run,submit,default` (`--sleep=1 --tries=1 --timeout=120`). Two pools so Run is never starved by a Submit backlog. Sends jobs to Judge0 over HTTP and waits; runs no student code. One worker holds one job, so the worker count is the number of runs in flight |
 | `mysql` | A | `mysql:8.0` | Application database |
-| `redis` | A | `redis:7-alpine` | Queues, sessions and cache, password protected, persistence on, never evicts keys |
+| `redis` | A | `redis:7-alpine` | Queues, sessions and cache, password protected, persistence on, never evicts keys, capped by `maxmemory` |
 | `server` | B | `judge0/judge0:1.13.1` | Judge0 REST API, published on Machine B's private address only, token required |
 | `worker` (x4) | B | `judge0/judge0:1.13.1` | Compiles and runs code in the `isolate` sandbox; about one per usable core |
 | `judge-db`, `judge-redis` | B | `postgres:16.2`, `redis:7.2.4` | Judge0's own state, configured in `judge0.env` |
@@ -235,12 +235,14 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d --for
 
 Machine A (trusted) runs `web`, `queue`, MySQL and Redis. Machine B (untrusted code) runs only Judge0 and holds no application secrets. The one-VM stack above remains as a fallback.
 
-1. **Machine B:** `sudo bash deploy/setup-vm.sh` (cgroup v1), copy `deploy/judge0.env.example` to `judge0.env` and set `AUTHN_TOKEN`, then `JUDGE0_BIND=<private ip> docker compose -f docker-compose.judge.yml up -d` and `sudo bash deploy/firewall-judge.sh <Machine A private ip>`.
-2. **Machine A:** in `.env.production` set `JUDGE0_URL=http://<Machine B private ip>:2358` and the same token as `JUDGE0_AUTH_TOKEN`, then `docker compose -f docker-compose.app.yml --env-file .env.production up -d --build`.
-3. **Backups:** schedule `deploy/backup-mysql.sh` (nightly, more often on lab days) and restore one dump to prove it works.
-4. **Scale:** add judge capacity by raising `worker` replicas on Machine B first. Watch the time a Run waits in the queue, not the user count.
+1. **Prepare:** `sudo bash deploy/setup-vm.sh app` on Machine A and `sudo bash deploy/setup-vm.sh judge` on Machine B (only B gets cgroup v1 and neither opens unneeded ports).
+2. **Encrypted link:** Judge0's API is plain HTTP with a static token, so run `deploy/wireguard-link.sh` (steps in its header) to get A = `10.10.0.1`, B = `10.10.0.2`. Never point `JUDGE0_URL` at a public or shared-provider address.
+3. **Machine B:** copy `deploy/judge0.env.example` to `judge0.env` and set `AUTHN_TOKEN` (`openssl rand -hex 32`), then `JUDGE0_BIND=10.10.0.2 docker compose -f docker-compose.judge.yml up -d` and `sudo bash deploy/firewall-judge.sh 10.10.0.1 <Machine A public ip>`.
+4. **Machine A:** in `.env.production` set `JUDGE0_URL=http://10.10.0.2:2358` and the same token as `JUDGE0_AUTH_TOKEN`; run `bash deploy/check-judge.sh` (reachable with the token, refused without it); then `docker compose -f docker-compose.app.yml --env-file .env.production up -d --build`.
+5. **Backups:** schedule `deploy/backup-mysql.sh` with `BACKUP_REMOTE` set (nightly, more often on lab days) and restore one dump to prove it works.
+6. **Scale:** add judge capacity by raising `worker` replicas on Machine B first. Watch the time a Run waits in the queue, not the user count.
 
-`.env.production.example` now uses Redis for sessions and cache and names separate `run` and `submit` queues; workers start with `--queue=submit,run,default`. Switching sessions to Redis logs everyone out once. A new migration adds indexes on `testcases`, `explored_problems` and `submissions`. Run results are polled after 0.6 s five times, then every 1.5 s.
+`.env.production.example` now uses Redis for sessions and cache and names separate `run` and `submit` queues; two worker pools serve them. Switching sessions to Redis logs everyone out once. New migrations add indexes on `testcases` and `submissions` and make `explored_problems` unique per student and problem (existing duplicates are collapsed first). Run results are polled after 0.6 s five times, then every 1.5 s.
 
 ## Operations
 
@@ -289,7 +291,7 @@ app/
   Services/                               Judge, Progress, Roster, SpreadsheetReader, TestcaseCsv
 config/judge.php                          Languages, limits, Judge0 URL
 database/migrations/                      Schema (courses and roles added 2026-12)
-deploy/                                   Caddyfile, entrypoint, setup-vm.sh, backup-mysql.sh, firewall-judge.sh, env examples
+deploy/                                   Caddyfile, entrypoint, setup-vm.sh, backup-mysql.sh, firewall-judge.sh, wireguard-link.sh, check-judge.sh, env examples
 docs/architecture/                        Diagrams and planning documents
 docker/judge0.conf                        Local Judge0 settings
 docker-compose.yml                        Local Judge0 stack

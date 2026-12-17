@@ -2,7 +2,7 @@
 
 Diagrams: [recommended production](recommended-production-architecture.svg) · [VPS deployment](vps-deployment-architecture.svg) · [queue and workers](queue-worker-architecture.svg) · [execution pipeline](code-execution-pipeline.svg) · [failure handling](failure-recovery-architecture.svg).
 
-Status: everything in this document is **PROPOSED** unless it says IMPLEMENTED. No capacity is guaranteed; see [CAPACITY-PLANNING.md](CAPACITY-PLANNING.md) and [PERFORMANCE-TESTING.md](PERFORMANCE-TESTING.md).
+Status: **PROPOSED** unless it says IMPLEMENTED. Implemented on this branch: the two-machine split, Redis sessions and cache, named queues and two worker pools, indexes and the `explored_problems` unique key, `maxmemory`, WireGuard link, preflight check, backups. No capacity is guaranteed; see [CAPACITY-PLANNING.md](CAPACITY-PLANNING.md) and [PERFORMANCE-TESTING.md](PERFORMANCE-TESTING.md).
 
 ## Principles
 
@@ -28,14 +28,14 @@ Fallback with one VPS: [VPS deployment diagram](vps-deployment-architecture.svg)
 
 **Queue.** Keep the Redis queue (IMPLEMENTED). RabbitMQ adds an operations burden for no feature the app uses. A database queue would add write load to MySQL during spikes. Add named queues (exam, submit, run, mail) so run requests do not delay exam submissions.
 
-**Cache and sessions.** Move `SESSION_DRIVER` and `CACHE_DRIVER` from `file` to Redis, including the `run:{id}` result cache. Use one Redis with persistence on; if memory is tight, use two instances so cache eviction can never drop queued jobs. Set no-eviction for the queue instance.
+**Cache and sessions.** Move `SESSION_DRIVER` and `CACHE_DRIVER` from `file` to Redis, including the `run:{id}` result cache. Use one Redis with persistence on; if memory is tight, use two instances so cache eviction can never drop queued jobs. This branch uses one Redis with `noeviction` and a `maxmemory` cap.
 
 **Storage.** Course materials and videos do not exist in the code today. When added, store files in object storage or an external video host and serve them directly, not through PHP.
 
 **Code execution.** Judge0 with isolate is already in place. Requirements for the execution VPS:
 
 - No route to MySQL or application Redis; only the dispatch workers may reach port 2358.
-- No internet egress.
+- No internet egress for student code (Judge0's default). Host egress lock is optional, a last step in `deploy/firewall-judge.sh`, because it blocks updates and image pulls until lifted.
 - Memory and process limits per run (repo values: Java floor 2,000,000 KB, JS 1,048,576 KB).
 - Worker count chosen from measured cores and worst-case memory, not guessed.
 
@@ -43,12 +43,13 @@ Fallback with one VPS: [VPS deployment diagram](vps-deployment-architecture.svg)
 
 **Result delivery.** Polling is sufficient. WebSockets/Reverb would add a moving part and are not needed to reach 300 users.
 
-## Small application changes this requires (none made)
+## Application changes (IMPLEMENTED unless noted)
 
-- Sessions, cache and run results to Redis (environment change plus verification).
-- `Judge::http` to point at a configurable Judge0 host (already environment driven in compose; confirm).
-- Indexes on `testcases.problem_id` and `explored_problems(user_id, problem_id)`; add a primary key.
-- Autosave for exams, if exams are in scope, as an upsert of the latest draft.
+- Sessions, cache and run results in Redis (environment change; `SESSION_CONNECTION=cache`).
+- `JUDGE0_URL` and `JUDGE0_AUTH_TOKEN` environment driven; `deploy/check-judge.sh` proves the link and token.
+- Indexes on `testcases.problem_id` and `submissions`, a unique key on `explored_problems(user_id, problem_id)` with race-safe writes (migrations `2026_12_17_000001/2`).
+- Named queues `submit` and `run`, served by two worker pools (`queue-submit`, `queue-run`) so neither starves the other.
+- PROPOSED: autosave for exams, if exams are in scope, as an upsert of the latest draft; judging that releases the worker between polls.
 
 ## Trade-offs
 

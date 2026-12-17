@@ -13,7 +13,7 @@ Status per item: IMPLEMENTED (in the repository), PARTIAL, PROPOSED.
 | Secrets | `.env` on the VM | Same VM runs untrusted code | Move Judge0 to VPS 2 with no app secrets; never copy `.env` there |
 | SQL injection | Eloquent / query builder | Raw queries not audited | Grep for `DB::raw` and `whereRaw` in review |
 | Input validation | Form requests and controller validation | Not audited per endpoint | Add tests for submission size limits |
-| Sessions | File driver | Not shared; no secure-cookie review | Redis driver, `SESSION_SECURE_COOKIE=true`, `same_site=lax` |
+| Sessions | Redis driver in the production template (IMPLEMENTED) | No secure-cookie review | `SESSION_SECURE_COOKIE=true`, `same_site=lax` |
 | Code execution | Judge0 isolate with limits; hidden tests never sent to browser | Privileged containers on the web VM | VPS 2, no egress, no DB route, only dispatch workers allowed on port 2358 |
 | Backups | None | Data loss risk | Nightly dump off-site plus a tested restore; consider more frequent dumps during exams |
 | Monitoring and logging | Telescope local only | No production visibility | Uptime Kuma, Sentry free tier, log rotation, queue-depth alert |
@@ -23,7 +23,7 @@ Status per item: IMPLEMENTED (in the repository), PARTIAL, PROPOSED.
 
 Do not assume Docker isolation alone is enough. Layers, strongest first:
 
-1. **Separate machine** with no credentials, no route to the database, no internet egress (PROPOSED).
+1. **Separate machine** with no credentials and no route to the database (IMPLEMENTED: `docker-compose.judge.yml`). The API is reachable only over a WireGuard link, behind a static token, with a host firewall allowing only Machine A (`deploy/wireguard-link.sh`, `deploy/firewall-judge.sh`). Host internet egress lock is optional (PROPOSED).
 2. **Judge0 isolate** with CPU, memory, process, file and time limits (IMPLEMENTED).
 3. **gVisor** runtime for the Judge0 containers: supports x86_64 and ARM64 and can run Docker containers, but compatibility with Judge0's privileged isolate use is unverified; test before adopting (PROPOSED, optional).
 4. **Firecracker** micro-VMs: strongest, but needs KVM that many VPS plans do not expose, and needs a custom runner instead of Judge0; not recommended at this stage (FUTURE).

@@ -27,7 +27,7 @@ Diagrams: [`distributed-infrastructure`](distributed-infrastructure.svg), [`code
 | Same Docker image for web and workers | IMPLEMENTED | `Dockerfile`, `x-app` in compose |
 | Multiple web instances, load balancer, CDN | Not present | single `web` service publishes 80/443 |
 | Managed or replicated database, backups | Not present | README: "Backups are not configured" |
-| Redis for cache and sessions | Not present | `SESSION_DRIVER=file`, `CACHE_DRIVER=file` |
+| Redis for cache and sessions | IMPLEMENTED (production template) | `SESSION_DRIVER=redis`, `CACHE_DRIVER=redis` in `deploy/.env.production.example` |
 | Object storage for uploads and media | Not present | no upload storage; avatar code is a placeholder (PARTIALLY IMPLEMENTED) |
 | Monitoring, error tracking, central logs | Not present | `LOG_CHANNEL=stderr` only; Telescope is local-only |
 | CI/CD, staging environment | Not present | no `.github`, no pipeline files |
@@ -83,7 +83,7 @@ Also needed: a **health endpoint** for the load balancer (Laravel 10 has none by
 Work in this order, and stop when load no longer justifies the next step.
 
 1. **Managed MySQL with automated backups and point-in-time recovery** (PROPOSED). This fixes the largest durability risk and gives failover options. Test a restore before relying on it.
-2. **Fix indexes and constraints** (PROPOSED): index `testcases.problem_id`, add a unique key on `explored_problems(user_id, problem_id)` (this also enforces the "one row per student per problem" rule that code currently enforces alone), index `related_topics` and `similar_problems`. Check existing rows for duplicates first.
+2. **Fix indexes and constraints** (IMPLEMENTED for `testcases`, `explored_problems` and `submissions` in migrations `2026_12_17_000001` and `000002`, which also collapse existing duplicate `explored_problems` rows; `related_topics` and `similar_problems` remain PROPOSED): index `testcases.problem_id`, add a unique key on `explored_problems(user_id, problem_id)` (this also enforces the "one row per student per problem" rule that code currently enforces alone), index `related_topics` and `similar_problems`. Check existing rows for duplicates first.
 3. **Connection budget.** The compose file sets `--max-connections=100`, and FrankenPHP is allowed 48 threads plus every queue worker. Count connections before adding instances, and add a pooling proxy (FUTURE) when instances times threads approach the database limit.
 4. **Cache the expensive reads** (see section 6) before adding replicas.
 5. **Read replica** (FUTURE) for dashboards, reports and the leaderboard. Remember replication lag: a student must not see a stale verdict, so verdict reads stay on the primary.
@@ -167,6 +167,10 @@ See the [evolution diagram](scalability-evolution.svg).
 - Container orchestration and infrastructure as code once the number of services makes manual operation error-prone.
 - Extract a service (for example a judging gateway or analytics) only when it needs independent deployment or scaling. Do not split the LMS core.
 - Partitioning of `submissions`, advanced caching, full observability, regular disaster-recovery drills.
+
+**Rules.** Do not adopt Kubernetes or split services before a specific metric requires it. Extract a service only if one workload (for example judging) must scale or fail independently and the monolith cannot do that.
+
+**Stateless checklist for Stage 2:** sessions, cache and run results in Redis (done); uploads in object storage; one scheduler instance only; the same image on every instance with configuration through environment; a health endpoint for the load balancer.
 
 **When to move on:** use measured signals, not user counts: queue wait time during peaks, CPU on API and worker nodes, database connection and slow-query metrics, and error rate. Run a load test that mimics a full class pressing Submit at the same moment before each stage.
 

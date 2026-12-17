@@ -8,7 +8,7 @@ Status labels: **IMPLEMENTED** (in the repository), **PARTIALLY IMPLEMENTED**, *
 | --- | --- | --- |
 | Development | IMPLEMENTED | Local PHP and Vite on the developer's machine, Judge0 in Docker (`docker-compose.yml`), SQLite |
 | Staging | PROPOSED | No staging configuration exists in the repository |
-| Production | IMPLEMENTED as one VM; the distributed form is PROPOSED | `docker-compose.prod.yml` on one Ubuntu VM |
+| Production | IMPLEMENTED as one VM or as two machines (section 9) | `docker-compose.prod.yml` on one Ubuntu VM |
 
 ## 2. Development environment (IMPLEMENTED)
 
@@ -52,7 +52,7 @@ One Azure VM (2 vCPU, 4 GB, Ubuntu 22.04 or 24.04) with a DuckDNS host name, per
 
 Setup steps (from the README):
 
-1. `sudo bash deploy/setup-vm.sh` installs Docker, switches the kernel to cgroup v1, opens only SSH, 80 and 443 in `ufw`, adds 4 GB swap and reboots. Also open 80 and 443 in the cloud firewall.
+1. `sudo bash deploy/setup-vm.sh` (no argument: single VM) installs Docker, switches the kernel to cgroup v1, opens only SSH, 80 and 443 in `ufw`, adds 4 GB swap and reboots. Also open 80 and 443 in the cloud firewall.
 2. Point DNS at the VM and wait for it to resolve.
 3. Upload the code to `~/codeprince`; create `.env.production` and `judge0.env` from `deploy/.env.production.example` and `deploy/judge0.env.example`, replacing every `CHANGE_ME`.
 4. `docker build -t codeprince-app .` then `docker compose -f docker-compose.prod.yml --env-file .env.production up -d --scale queue=2 --scale worker=2`.
@@ -126,9 +126,10 @@ Real secrets are never committed; `.env.production` and `judge0.env` are gitigno
 | `SERVER_NAME` | host name Caddy requests a certificate for (or `:80`) |
 | `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_ROOT_PASSWORD` | MySQL |
 | `REDIS_HOST`, `REDIS_PASSWORD`, `QUEUE_CONNECTION=redis` | queue backend |
-| `SESSION_DRIVER=file`, `CACHE_DRIVER=file` | **must change to `redis` before running more than one API instance** |
+| `SESSION_DRIVER=redis`, `SESSION_CONNECTION=cache`, `CACHE_DRIVER=redis` | sessions and cache in Redis db 1, so more than one web instance works (switching from `file` logs everyone out once) |
+| `JUDGE_QUEUE_RUN`, `JUDGE_QUEUE_SUBMIT` | named queues; workers start with `--queue=submit,run,default` (or `run,submit,default` for the Run-first pool) |
 | `LOG_CHANNEL=stderr` | logs go to the container output |
-| `JUDGE0_URL`, `JUDGE0_AUTH_TOKEN` | Judge0 address and optional token |
+| `JUDGE0_URL`, `JUDGE0_AUTH_TOKEN` | Judge0 address; the token is required in two-machine mode and must equal `AUTHN_TOKEN` on Machine B. `deploy/check-judge.sh` verifies both |
 | `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION`, `MAIL_FROM_*` | Gmail SMTP with an app password |
 
 ### Judge0 (`deploy/judge0.env.example`)
@@ -150,3 +151,21 @@ Redis host and password per logical Redis (cache or sessions versus queues), obj
 - Stopping the VM as deallocated stops compute billing; containers restart by themselves and need about 3 minutes.
 - **No backups are configured.** Schedule a nightly `mysqldump` of the `mysql` container before storing anything important, and copy it off the VM.
 - The compose file defines no health checks for the services except disabling the inherited one on `queue`, and nothing alerts if a container stops.
+
+## 9. Two-machine production (IMPLEMENTED: `docker-compose.app.yml` + `docker-compose.judge.yml`)
+
+Machine A (trusted: web, queue workers, MySQL, Redis) and Machine B (untrusted code: Judge0 and its own Postgres and Redis, no app secrets). The one-VM `docker-compose.prod.yml` remains the fallback and the staging shape.
+
+**Before moving anything:** take a database dump (`deploy/backup-mysql.sh`), keep a copy off the VM and restore it on a scratch machine to prove it works; record the `.env` values in a password manager (never in the repository).
+
+**Order of operations**
+
+1. Machine A: `sudo bash deploy/setup-vm.sh app` (reboots). Machine B: `sudo bash deploy/setup-vm.sh judge` (reboots; it needs cgroup v1, Machine A does not).
+2. Encrypted link: Judge0's API is plain HTTP with a static token, so it must never cross a provider network or the internet unencrypted. Run `deploy/wireguard-link.sh` on A (`app`), then B (`judge <A_IP> <A_PUBKEY>`), then A (`peer <B_IP> <B_PUBKEY>`). Link addresses are A `10.10.0.1`, B `10.10.0.2`; UDP 51820 must be open between the machines' public addresses.
+3. Machine B: `cp deploy/judge0.env.example judge0.env` and set every `CHANGE_ME` (`AUTHN_TOKEN`: `openssl rand -hex 32`), then `JUDGE0_BIND=10.10.0.2 docker compose -f docker-compose.judge.yml up -d`, then `sudo bash deploy/firewall-judge.sh 10.10.0.1 <A_PUBLIC_IP>`.
+4. Machine A: in `.env.production` set `JUDGE0_URL=http://10.10.0.2:2358` and the same token as `JUDGE0_AUTH_TOKEN`; run `bash deploy/check-judge.sh` (it must see 401/403 without the token and 200 with it); then `docker compose -f docker-compose.app.yml --env-file .env.production up -d --build`.
+5. Smoke test in staging: one Run and one Submit end to end, then the 50-user load step in [PERFORMANCE-TESTING.md](PERFORMANCE-TESTING.md).
+
+**Operations:** nightly `deploy/backup-mysql.sh` with `BACKUP_REMOTE` set (the script warns when it is not); Cloudflare in front with the origin firewall allowing only Cloudflare ranges; Uptime Kuma on the site, login and Judge0 health; alert on queue depth and on Redis nearing its `maxmemory` (writes fail at the cap rather than evicting jobs). Change one thing at a time and never deploy during an exam window.
+
+**One-VM fallback:** run `docker-compose.prod.yml` but cap Judge0 CPU and memory through compose limits so MySQL and PHP keep headroom, set workers to match cores, keep the per-user throttles, add backups and monitoring, and tell faculty the expected wait during a synchronised submission. It is the zero-budget path for small groups, not a 300-student exam path ([CAPACITY-PLANNING.md](CAPACITY-PLANNING.md)).

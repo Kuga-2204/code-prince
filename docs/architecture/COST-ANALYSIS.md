@@ -24,7 +24,7 @@ Egress and static IP charges on hyperscalers, backup storage, a domain name, tra
 
 1. **Development, staging, small cohorts:** one Oracle A1 VPS if you can get it and Judge0 runs on Arm in a test; otherwise any small x86 VPS. This is the one-VPS fallback.
 2. **300-student exam:** zero budget is unlikely to cover 4+ usable execution cores and 16 GB for Java concurrency. Lowest-cost path: keep the free machine for the app and rent a larger execution VPS only for the exam period, if your provider bills hourly. Confirm billing before relying on this.
-3. Do not assume two free VPS instances will be available; design for one and keep the second as an optional move ([DEPLOYMENT-PLAN.md](DEPLOYMENT-PLAN.md)).
+3. Do not assume two free VPS instances will be available; design for one and keep the second as an optional move ([DEPLOYMENT.md](DEPLOYMENT.md), section 9).
 
 ## Sources
 

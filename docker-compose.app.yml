@@ -18,12 +18,21 @@ services:
     ports: ["80:80", "443:443"]
     volumes: [caddy-data:/data, caddy-config:/config, app-storage:/app/storage]
 
-  queue:                       # sends jobs to Judge0 over HTTP and waits; it runs no student code itself
+  # Two worker pools so Run (a student waiting at the editor) is never starved by a long Submit backlog:
+  # each pool prefers its own queue and helps with the other only when idle.
+  # Each worker holds one job while Judge0 runs it, so total workers = runs in flight: keep it near the judge's
+  # usable cores (raise with `up -d --scale queue-submit=N --scale queue-run=N`; needs Docker Compose v2).
+  queue-submit:                # sends jobs to Judge0 over HTTP and waits; it runs no student code itself
     <<: *app
-    # submit first, then run, then default. Each worker holds one job while Judge0 runs it, so the number
-    # of workers is the number of runs in flight: keep it near the judge's usable cores (raise with --scale queue=N).
     command: php artisan queue:work redis --queue=submit,run,default --sleep=1 --tries=1 --timeout=120
-    deploy: { replicas: 6 }
+    deploy: { replicas: 4 }
+    healthcheck: { disable: true }
+    volumes: [app-storage:/app/storage]
+
+  queue-run:
+    <<: *app
+    command: php artisan queue:work redis --queue=run,submit,default --sleep=1 --tries=1 --timeout=120
+    deploy: { replicas: 2 }
     healthcheck: { disable: true }
     volumes: [app-storage:/app/storage]
 
@@ -42,7 +51,7 @@ services:
   redis:                       # queues, sessions, cache. Never evict: a dropped key is a lost job or a logged-out student.
     image: redis:7-alpine
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction", "--requirepass", "${REDIS_PASSWORD}"]
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "noeviction", "--requirepass", "${REDIS_PASSWORD}"]
     volumes: [redis-data:/data]
 
 volumes: { caddy-data: {}, caddy-config: {}, app-storage: {}, mysql-data: {}, redis-data: {} }
