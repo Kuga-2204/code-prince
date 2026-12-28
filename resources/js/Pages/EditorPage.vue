@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import axios from 'axios';
 import { Head, Link } from '@inertiajs/vue3';
 import { route } from '@/route';
@@ -10,6 +10,7 @@ import Icon from '@/Components/Icon.vue';
 import Modal from '@/Components/Modal.vue';
 import DifficultyBadge from '@/Components/DifficultyBadge.vue';
 import CodeEditor from '@/Components/Editor/CodeEditor.vue';
+import Burst from '@/Components/Editor/Burst.vue';
 import ResultPanel from '@/Components/Editor/ResultPanel.vue';
 import { isPending, statusMeta, timeAgo, LANGUAGES } from '@/Composables/submission';
 
@@ -94,6 +95,7 @@ async function run() {
         data.results = data.results.map((r, i) => ({ ...r, input: cases.value[i]?.input, expected: cases.value[i]?.expected ?? null,
             passed: cases.value[i]?.expected != null ? r.passed : null }));
         runResult.value = data;
+        if (data.results.length && data.results.every((r) => r.passed)) celebrate(false);
     } catch (e) {
         runResult.value = { error: e.runMessage ?? errMessage(e), title: 'Could not run' };
     } finally { running.value = false; }
@@ -132,7 +134,7 @@ function poll(id) {
         try {
             const { data } = await axios.get(route('submissions.show', id));
             current.value = data;
-            if (!isPending(data.status)) { history.value = null; if (data.status === 'right') localStatus.value = 'solved'; else if (!localStatus.value) localStatus.value = 'attempted'; if (tab.value === 'submissions') loadHistory(); return; }
+            if (!isPending(data.status)) { history.value = null; if (data.status === 'right') { localStatus.value = 'solved'; celebrate(true); } else if (!localStatus.value) localStatus.value = 'attempted'; if (tab.value === 'submissions') loadHistory(); return; }
         } catch { /* transient; keep polling */ }
         if (++polls < 120) pollTimer = setTimeout(tick, polls < 10 ? 700 : 1500);
         else current.value = { ...current.value, status: 'error', error: 'Timed out waiting for the judge. Check the Submissions tab in a moment.' };
@@ -140,6 +142,21 @@ function poll(id) {
     pollTimer = setTimeout(tick, 600);
 }
 const localStatus = ref(props.status);
+
+/* ---------------- celebration: a sweep of light over the code, and a burst when every hidden case passes ---------------- */
+const burst = ref(null);
+const consoleEl = ref(null);
+const sweep = ref(0);         // changes key to replay
+const justSolved = ref(false);
+let burstTimer;
+async function celebrate(accepted) {
+    sweep.value++;
+    if (!accepted) return;
+    justSolved.value = true;
+    await nextTick();
+    clearTimeout(burstTimer);
+    burstTimer = setTimeout(() => burst.value?.fire(consoleEl.value?.querySelector('[data-cells]')), 850);      // once the case cells have lit up
+}
 
 /* ---------------- submissions history ---------------- */
 const history = ref(null);
@@ -168,7 +185,7 @@ const editorEl = ref(null);
 const SYMBOLS = ['(', ')', '[', ']', '{', '}', ':', ';', '"', "'", '=', '+', '-', '*', '/', '%', '<', '>', '!', '&', '|', '_', '#', ','];
 const onMq = (e) => (wide.value = e.matches);
 onMounted(() => mq.addEventListener('change', onMq));
-onBeforeUnmount(() => { mq.removeEventListener('change', onMq); clearTimeout(pollTimer); clearTimeout(saveTimer); });
+onBeforeUnmount(() => { mq.removeEventListener('change', onMq); clearTimeout(pollTimer); clearTimeout(saveTimer); clearTimeout(burstTimer); });
 </script>
 
 <template>
@@ -195,7 +212,7 @@ onBeforeUnmount(() => { mq.removeEventListener('change', onMq); clearTimeout(pol
                             <template v-if="tab === 'description'">
                                 <div class="flex items-start justify-between gap-3">
                                     <h1 class="text-2xl font-semibold leading-tight">{{ problem.name }}</h1>
-                                    <span v-if="localStatus === 'solved'" class="mt-1 flex shrink-0 items-center gap-1 text-sm font-medium text-ok">
+                                    <span v-if="localStatus === 'solved'" class="mt-1 flex shrink-0 items-center gap-1 text-sm font-medium text-ok" :class="justSolved && 'stamp'">
                                         <Icon name="check" :size="16" stroke="2.5" /> Solved
                                     </span>
                                 </div>
@@ -277,7 +294,8 @@ onBeforeUnmount(() => { mq.removeEventListener('change', onMq); clearTimeout(pol
                                             <button type="button" class="btn-ghost btn-sm !px-2" @click="resetCode">Reset</button>
                                         </div>
                                     </div>
-                                    <div class="min-h-0 flex-1">
+                                    <div class="relative min-h-0 flex-1 overflow-hidden">
+                                        <i v-if="sweep" :key="sweep" class="sweep" aria-hidden="true"></i>
                                         <CodeEditor ref="editorEl" v-model="code" :mode="language.ace" :font-size="fontSize" @run="run" @submit="submit" />
                                     </div>
                                     <!-- characters that phone keyboards bury two screens deep; mousedown.prevent keeps the keyboard open -->
@@ -308,7 +326,7 @@ onBeforeUnmount(() => { mq.removeEventListener('change', onMq); clearTimeout(pol
                                         </div>
                                     </div>
 
-                                    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+                                    <div ref="consoleEl" class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
                                         <!-- testcase editor -->
                                         <template v-if="consoleTab === 'testcase'">
                                             <div class="mb-3 flex flex-wrap items-center gap-2">
@@ -350,6 +368,8 @@ onBeforeUnmount(() => { mq.removeEventListener('change', onMq); clearTimeout(pol
           </div>
         </div>
 
+        <Burst ref="burst" />
+
         <!-- submission detail -->
         <Modal :show="!!detail" max-width="2xl" label="Submission" @close="detail = null">
             <div v-if="detail" class="p-6">
@@ -367,3 +387,11 @@ onBeforeUnmount(() => { mq.removeEventListener('change', onMq); clearTimeout(pol
         </Modal>
     </AppLayout>
 </template>
+
+<style scoped>
+.sweep { position: absolute; inset: 0; z-index: 10; pointer-events: none; opacity: 0; animation: sweep 1s cubic-bezier(0.4, 0, 0.3, 1);
+    background: linear-gradient(to bottom, transparent, rgb(var(--sun) / 0.38) 85%, rgb(var(--sun) / 0.9) 99%, transparent); background-size: 100% 9rem; background-repeat: no-repeat; }
+@keyframes sweep { 0% { opacity: 1; transform: translateY(-9rem); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(100%); } }
+.stamp { animation: stamp 0.55s 0.8s cubic-bezier(0.3, 1.6, 0.4, 1) backwards; }
+@keyframes stamp { from { opacity: 0; transform: scale(2) rotate(-8deg); } }
+</style>
