@@ -27,32 +27,32 @@ const destroy = async (p) => (await ask({ title: `Delete ${p.name}?`, text: 'Its
             <Link :href="route('admin.problems.create')" class="btn-primary btn-sm"><Icon name="plus" :size="15" /> New problem</Link>
         </template>
 
-        <div class="mb-4 flex flex-wrap gap-2.5">
-            <input v-model="f.search" type="search" class="input !w-auto min-w-[14rem] flex-1" aria-label="Search problems" placeholder="Search by title" />
-            <select v-model="f.course" aria-label="Course" class="input !w-auto max-w-72">
+        <div class="mb-4 grid gap-2.5 sm:flex">
+            <input v-model="f.search" type="search" class="input sm:!w-auto sm:min-w-[14rem] sm:flex-1" aria-label="Search problems" placeholder="Search by title" />
+            <select v-model="f.course" aria-label="Course" class="input sm:!w-auto sm:max-w-72">
                 <option value="">All courses</option>
                 <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.code }} {{ c.name }}</option>
             </select>
         </div>
 
-        <div class="sheet">
+        <div class="sheet stack">
             <table v-if="problems.data.length">
                 <thead>
                     <tr><th class="th">Problem</th><th class="th">Course</th><th class="th">Difficulty</th><th class="th text-right">Test cases</th><th class="th pl-8">Status</th><th class="th"><span class="sr-only">Actions</span></th></tr>
                 </thead>
                 <tbody>
                     <tr v-for="p in problems.data" :key="p.id" class="ruled">
-                        <td class="td"><Link :href="route('admin.problems.edit', p.id)" class="font-medium hover:text-brand">{{ p.name }}</Link></td>
+                        <td class="td cell-main"><Link :href="route('admin.problems.edit', p.id)" class="font-medium hover:text-brand">{{ p.name }}</Link></td>
                         <td class="td font-mono text-[13px] text-muted">{{ p.course?.code }}</td>
                         <td class="td"><DifficultyBadge :name="p.difficulty?.difficulty" /></td>
-                        <td class="td text-right">
+                        <td class="td text-right" data-l="Tests">
                             <Link :href="route('admin.problems.testcases', p.id)" class="tabular-nums hover:text-brand" :class="p.testcases_count ? 'text-muted' : 'font-medium text-danger'">
                                 {{ p.testcases_count || 'None' }}
                             </Link>
                         </td>
-                        <td class="td pl-8"><span :class="p.is_published ? 'text-ok' : 'text-faint'">{{ p.is_published ? 'Published' : 'Draft' }}</span></td>
-                        <td class="td">
-                            <div class="flex justify-end gap-1">
+                        <td class="td sm:pl-8"><span :class="p.is_published ? 'text-ok' : 'text-faint'">{{ p.is_published ? 'Published' : 'Draft' }}</span></td>
+                        <td class="td cell-act">
+                            <div class="flex justify-end">
                                 <Link :href="route('admin.problems.edit', p.id)" class="btn-ghost btn-sm" :aria-label="`Edit ${p.name}`">Edit</Link>
                                 <button type="button" class="btn-ghost btn-icon hover:!text-danger" :aria-label="`Delete ${p.name}`" @click="destroy(p)"><Icon name="trash" :size="16" /></button>
                             </div>

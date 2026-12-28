@@ -9,6 +9,8 @@ const form = useForm({ file: null });
 const input = ref(null);
 const errors = computed(() => usePage().props.flash?.import_errors ?? []);
 
+const open = ref(errors.value.length > 0);      // phones: folded, so the list is not pushed off screen
+
 const upload = () => form.post(props.postUrl, {
     forceFormData: true,
     onSuccess: () => { form.reset(); if (input.value) input.value.value = ''; },
@@ -16,10 +18,14 @@ const upload = () => form.post(props.postUrl, {
 </script>
 
 <template>
-    <section class="card p-5">
+    <section class="card">
+        <button type="button" class="flex min-h-12 w-full items-center justify-between px-4 text-left font-semibold sm:hidden" :aria-expanded="open || !!errors.length" @click="open = !open">
+            {{ title }} <Icon name="chevron-down" :size="18" class="text-faint transition-transform" :class="open && 'rotate-180'" />
+        </button>
+        <div class="p-4 pt-1 sm:block sm:p-5" :class="!open && !errors.length && !form.errors.file && 'hidden'">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <h2 class="text-lg font-semibold">{{ title }}</h2>
+                <h2 class="hidden text-lg font-semibold sm:block">{{ title }}</h2>
                 <p class="mt-1 max-w-[70ch] text-sm text-muted">{{ help }}</p>
             </div>
             <a :href="templateUrl" class="btn-secondary btn-sm"><Icon name="download" :size="15" /> Template</a>
@@ -35,5 +41,6 @@ const upload = () => form.post(props.postUrl, {
         <ul v-if="errors.length" class="mt-4 max-h-40 space-y-1 overflow-auto rounded-lg bg-danger/10 p-3 text-sm text-danger">
             <li v-for="(e, i) in errors" :key="i">{{ e }}</li>
         </ul>
+        </div>
     </section>
 </template>

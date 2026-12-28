@@ -8,7 +8,7 @@ defineEmits(['edit']);
 
 <template>
     <div>
-        <div class="sheet">
+        <div class="sheet stack">
             <table>
                 <thead>
                     <tr>
@@ -20,14 +20,14 @@ defineEmits(['edit']);
                 </thead>
                 <tbody>
                     <tr v-for="s in students.data" :key="s.id" class="ruled hover:bg-layer2/60">
-                        <td class="td tabular-nums text-muted">{{ s.rank }}</td>
+                        <td class="td tabular-nums text-muted" data-l="Rank">{{ s.rank }}</td>
                         <td class="td font-mono text-[13px]">{{ s.reg_no }}</td>
-                        <td class="td"><p class="font-medium">{{ s.name }}</p><p class="text-xs text-faint">{{ s.email }}</p></td>
+                        <td class="td cell-main"><p class="font-medium">{{ s.name }}</p><p class="truncate text-xs text-faint">{{ s.email }}</p></td>
                         <td class="td text-muted">{{ s.dept }}</td>
-                        <td class="td text-muted">{{ s.year }}</td>
-                        <td class="td text-muted">{{ s.section }}</td>
+                        <td class="td text-muted" data-l="Year">{{ s.year }}</td>
+                        <td class="td text-muted" data-l="Section">{{ s.section }}</td>
                         <SolveCounts :row="s" />
-                        <td v-if="editable" class="td text-right"><button type="button" class="btn-ghost btn-sm" :aria-label="`Edit ${s.name}`" @click="$emit('edit', s)">Edit</button></td>
+                        <td v-if="editable" class="td cell-act text-right"><button type="button" class="btn-ghost btn-sm" :aria-label="`Edit ${s.name}`" @click="$emit('edit', s)">Edit</button></td>
                     </tr>
                     <tr v-if="!students.data.length"><td :colspan="editable ? 11 : 10" class="td py-8 text-muted">{{ empty }}</td></tr>
                 </tbody>

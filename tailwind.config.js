@@ -6,6 +6,7 @@ const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 /** @type {import('tailwindcss').Config} */
 export default {
     darkMode: "class",
+    future: { hoverOnlyWhenSupported: true },   // no hover states stuck on after a tap
     content: [
         "./backend/inertia.py",
         "./resources/js/**/*.vue",

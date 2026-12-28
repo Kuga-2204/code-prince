@@ -26,16 +26,16 @@ const label = (a) => [a.course, a.dept, a.year ? `Yr ${a.year}` : null, a.sectio
 
         <input v-model="f.search" type="search" class="input mb-5 mt-10 !block max-w-sm" aria-label="Search faculty" placeholder="Search by name, ID or email" />
 
-        <div class="sheet">
+        <div class="sheet stack">
             <table>
                 <thead><tr><th class="th">Faculty ID</th><th class="th">Name</th><th class="th">Teaches</th><th class="th text-right">Students</th><th class="th"><span class="sr-only">Actions</span></th></tr></thead>
                 <tbody>
                     <tr v-for="x in faculty.data" :key="x.id" class="ruled">
                         <td class="td font-mono text-[13px]">{{ x.faculty_id }}</td>
-                        <td class="td"><p class="font-medium">{{ x.name }}</p><p class="text-xs text-faint">{{ x.email }}<span v-if="x.phone">, {{ x.phone }}</span></p></td>
+                        <td class="td cell-main"><p class="font-medium">{{ x.name }}</p><p class="text-xs text-faint">{{ x.email }}<span v-if="x.phone">, {{ x.phone }}</span></p></td>
                         <td class="td"><p v-for="(a, i) in x.assignments" :key="i" class="text-sm text-muted">{{ label(a) }}</p></td>
-                        <td class="td text-right tabular-nums">{{ x.students }}</td>
-                        <td class="td text-right"><button type="button" class="btn-ghost btn-sm" :aria-label="`Edit ${x.name}`" @click="openForm(x)">Edit</button></td>
+                        <td class="td text-right tabular-nums" data-l="Students">{{ x.students }}</td>
+                        <td class="td cell-act text-right"><button type="button" class="btn-ghost btn-sm" :aria-label="`Edit ${x.name}`" @click="openForm(x)">Edit</button></td>
                     </tr>
                     <tr v-if="!faculty.data.length"><td colspan="5" class="td py-8 text-muted">No faculty found.</td></tr>
                 </tbody>

@@ -154,5 +154,36 @@ dialog.modal::backdrop { background: rgb(8 12 32 / 0.55); }
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
 }
 
+/* ---------- Phones and touch ---------- */
+@media (pointer: coarse) {
+    .btn, .btn-sm, .btn-icon, .input, .pick, .tab, .back-link { min-height: 2.75rem; }
+    .btn-icon { min-width: 2.75rem; }
+    .pick { display: inline-flex; align-items: center; padding-inline: 1rem; }
+    .back-link { margin-block: -0.75rem 0.25rem; }
+    .link { padding-block: 0.6rem; }
+    .file-input::file-selector-button { min-height: 2.75rem; }
+    input[type="checkbox"], input[type="radio"] { width: 1.35rem; height: 1.35rem; }
+    /* iOS zooms the page when a focused field is under 16px */
+    .input, .ace_editor .ace_text-input { font-size: 16px !important; }
+}
+@media (max-width: 639px) {
+    /* Dialogs become sheets that rise from the bottom edge, within thumb reach */
+    dialog.modal { @apply mb-0 w-full max-w-none rounded-b-none border-x-0 border-b-0; max-width: none !important; max-height: 92dvh; padding-bottom: env(safe-area-inset-bottom); }
+
+    /* A table row becomes a small record: .cell-main on its own line, labelled values under it, .cell-act at the right */
+    .sheet.stack { overflow-x: visible; }
+    .stack table, .stack tbody { display: block; }
+    .stack thead { @apply sr-only; }
+    .stack tr { @apply relative flex flex-wrap gap-x-4 px-3 py-3; min-height: 4.25rem; }
+    .stack td { @apply p-0 text-left text-sm; }
+    .stack td.font-mono { @apply text-[13px]; }
+    .stack td a:not(.btn-ghost) { display: inline-block; padding-block: 0.85rem; margin-block: -0.85rem; min-width: 2.75rem; }
+    .stack td:empty { display: none; }
+    .stack td[data-l]::before { content: attr(data-l) " "; @apply font-sans text-sm font-normal text-faint; }
+    .stack td.cell-main { order: -1; width: 100%; @apply text-base; }
+    .stack tr:has(.cell-act) td.cell-main { padding-right: 6.5rem; }
+    .stack td.cell-act { @apply absolute right-0 top-2; }
+}
+
 /* Monospace text must show "<=" and "!=" literally, not as ligatures */
 code, pre, kbd, samp, .font-mono, .ace_editor { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }

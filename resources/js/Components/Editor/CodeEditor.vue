@@ -20,6 +20,12 @@ const emit = defineEmits(['update:modelValue', 'run', 'submit']);
 
 const el = ref(null);
 let editor;
+
+/** Used by the phone symbol keys. Goes through Ace's own typing path, so brackets still pair up. */
+defineExpose({
+    type: (text) => (text === '\t' ? editor.execCommand('indent') : editor.execCommand('insertstring', text)),
+    undo: () => editor.undo(),
+});
 let silent = false;
 const { theme } = useTheme();
 const aceTheme = (t) => (t === 'dark' ? 'ace/theme/tomorrow_night' : 'ace/theme/chrome');

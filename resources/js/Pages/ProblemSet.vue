@@ -40,19 +40,19 @@ const reset = () => { f.search = f.course = f.topic = f.difficulty = ''; };
     <Head title="Problems" />
     <AppLayout>
         <h1 class="page-title">Problems</h1>
-        <p class="mt-1 text-lg text-muted">{{ problems.total }} {{ problems.total === 1 ? 'problem' : 'problems' }}{{ hasFilters ? ' match your filters' : ' across your courses' }}</p>
+        <p class="mt-1 sm:text-lg text-muted">{{ problems.total }} {{ problems.total === 1 ? 'problem' : 'problems' }}{{ hasFilters ? ' match your filters' : ' across your courses' }}</p>
 
-        <div class="mb-6 mt-8 flex flex-wrap items-center gap-2.5">
-            <input v-model="f.search" type="search" placeholder="Search by title" aria-label="Search problems" class="input !w-auto min-w-[14rem] flex-1" />
-            <select v-model="f.course" aria-label="Course" class="input !w-auto max-w-64">
+        <div class="mb-6 mt-5 grid grid-cols-2 items-center gap-2.5 sm:mt-8 sm:flex sm:flex-wrap">
+            <input v-model="f.search" type="search" placeholder="Search by title" aria-label="Search problems" class="input col-span-2 sm:!w-auto sm:min-w-[14rem] sm:flex-1" />
+            <select v-model="f.course" aria-label="Course" class="input col-span-2 sm:!w-auto sm:max-w-64">
                 <option value="">All courses</option>
                 <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.code }} {{ c.name }}</option>
             </select>
-            <select v-model="f.topic" aria-label="Topic" class="input !w-auto max-w-52">
+            <select v-model="f.topic" aria-label="Topic" class="input sm:!w-auto sm:max-w-52">
                 <option value="">All topics</option>
                 <option v-for="t in topics" :key="t.id" :value="t.id">{{ t.name }}</option>
             </select>
-            <select v-model="f.difficulty" aria-label="Difficulty" class="input !w-auto">
+            <select v-model="f.difficulty" aria-label="Difficulty" class="input sm:!w-auto">
                 <option value="">Any difficulty</option>
                 <option v-for="d in difficulties" :key="d.id" :value="d.id">{{ d.difficulty }}</option>
             </select>

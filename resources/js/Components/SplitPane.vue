@@ -11,6 +11,7 @@ const props = defineProps({
     min: { type: Number, default: 20 },
     max: { type: Number, default: 80 },
     storageKey: String,
+    only: String,        // 'first' | 'second': show just that pane (phones); the other stays mounted
 });
 
 const saved = props.storageKey ? Number(localStorage.getItem('split:' + props.storageKey)) : 0;
@@ -49,10 +50,11 @@ onBeforeUnmount(stop);
 
 <template>
     <div ref="root" class="flex h-full w-full min-h-0 min-w-0" :class="[horizontal ? 'flex-row' : 'flex-col', dragging && 'select-none']">
-        <div class="min-h-0 min-w-0 overflow-hidden" :style="{ [horizontal ? 'width' : 'height']: `calc(${size}% - 0.5px)` }">
+        <div v-show="only !== 'second'" class="min-h-0 min-w-0 overflow-hidden" :class="only && 'flex-1'" :style="only ? undefined : { [horizontal ? 'width' : 'height']: `calc(${size}% - 0.5px)` }">
             <slot name="first" />
         </div>
         <div
+            v-if="!only"
             class="group relative z-20 shrink-0 touch-none bg-line"
             role="separator" tabindex="0" :aria-orientation="horizontal ? 'vertical' : 'horizontal'" aria-label="Resize panels"
             :aria-valuenow="Math.round(size)" :aria-valuemin="min" :aria-valuemax="max"
@@ -60,11 +62,11 @@ onBeforeUnmount(stop);
             @pointerdown="start" @keydown="onKey"
         >
             <!-- 11px grab area around a 1px line -->
-            <div class="absolute" :class="horizontal ? '-inset-x-[5px] inset-y-0' : '-inset-y-[5px] inset-x-0'"></div>
+            <div class="absolute" :class="horizontal ? '-inset-x-[5px] inset-y-0 [@media(pointer:coarse)]:-inset-x-3' : '-inset-y-[5px] inset-x-0'"></div>
             <div class="pointer-events-none absolute bg-brand transition-opacity group-hover:opacity-100"
                 :class="[horizontal ? '-inset-x-px inset-y-0' : '-inset-y-px inset-x-0', dragging ? 'opacity-100' : 'opacity-0']"></div>
         </div>
-        <div class="min-h-0 min-w-0 flex-1 overflow-hidden">
+        <div v-show="only !== 'first'" class="min-h-0 min-w-0 flex-1 overflow-hidden">
             <slot name="second" />
         </div>
     </div>

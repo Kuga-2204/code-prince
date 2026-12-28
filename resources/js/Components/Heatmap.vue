@@ -38,6 +38,7 @@ const total = computed(() => Object.values(props.data).reduce((a, c) => a + c.to
 const days = computed(() => Object.keys(props.data).length);
 const cols = computed(() => ({ gridTemplateColumns: `repeat(${weeks.value.length}, minmax(11px, 1fr))` }));
 
+const picked = ref('');      // touch screens have no tooltip, so a tap names the day
 const scroller = ref(null);
 onMounted(() => { scroller.value.scrollLeft = scroller.value.scrollWidth; });      // phones: open on the most recent weeks
 </script>
@@ -54,9 +55,10 @@ onMounted(() => { scroller.value.scrollLeft = scroller.value.scrollWidth; });   
             </div>
             <div class="grid gap-[3px]" :style="cols">
                 <div v-for="(w, i) in weeks" :key="i" class="grid gap-[3px]">
-                    <i v-for="(c, j) in w" :key="j" class="aspect-square rounded-[2px]" :class="c && cls[level(c)]" :title="c?.title"></i>
+                    <i v-for="(c, j) in w" :key="j" class="aspect-square rounded-[2px]" :class="c && cls[level(c)]" :title="c?.title" @click="c && (picked = c.title)"></i>
                 </div>
             </div>
         </div>
+        <p v-if="picked" class="mt-2 text-sm text-muted" role="status">{{ picked }}</p>
     </div>
 </template>

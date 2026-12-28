@@ -39,15 +39,15 @@ const deleteCourse = async () => (await ask({ title: `Delete ${props.course.code
             <div class="min-w-0 space-y-12">
                 <section>
                     <h2 class="section-title mb-3">{{ problems.length }} {{ problems.length === 1 ? 'problem' : 'problems' }}</h2>
-                    <div class="sheet"><table v-if="problems.length">
+                    <div class="sheet stack"><table v-if="problems.length">
                         <thead><tr><th class="th">Problem</th><th class="th">Difficulty</th><th class="th text-right">Tests</th><th class="th">Status</th><th class="th"><span class="sr-only">Actions</span></th></tr></thead>
                         <tbody>
                             <tr v-for="p in problems" :key="p.id" class="ruled">
-                                <td class="td"><Link :href="route('admin.problems.edit', p.id)" class="font-medium hover:text-brand">{{ p.name }}</Link></td>
+                                <td class="td cell-main"><Link :href="route('admin.problems.edit', p.id)" class="font-medium hover:text-brand">{{ p.name }}</Link></td>
                                 <td class="td"><DifficultyBadge :name="p.difficulty?.difficulty" /></td>
-                                <td class="td text-right tabular-nums" :class="p.testcases_count ? 'text-muted' : 'font-medium text-danger'">{{ p.testcases_count || 'None' }}</td>
+                                <td class="td text-right tabular-nums" data-l="Tests" :class="p.testcases_count ? 'text-muted' : 'font-medium text-danger'">{{ p.testcases_count || 'None' }}</td>
                                 <td class="td"><span :class="p.is_published ? 'text-ok' : 'text-faint'">{{ p.is_published ? 'Published' : 'Draft' }}</span></td>
-                                <td class="td text-right whitespace-nowrap">
+                                <td class="td cell-act text-right whitespace-nowrap">
                                     <Link :href="route('admin.problems.testcases', p.id)" class="btn-ghost btn-sm">Test cases</Link>
                                 </td>
                             </tr>

@@ -24,7 +24,7 @@ const detail = (r) => [r.reg_no, [r.dept, `${r.year ?? ''}${r.section ?? ''}`].f
     <Head title="Admin" />
     <AdminLayout title="Overview">
         <template #actions>
-            <Link :href="route('admin.courses.index')" class="btn-secondary btn-sm">Courses</Link>
+            <Link :href="route('admin.courses.index')" class="btn-secondary btn-sm !hidden sm:!inline-flex">Courses</Link>
             <Link :href="route('admin.problems.create')" class="btn-primary btn-sm"><Icon name="plus" :size="16" /> New problem</Link>
         </template>
 
@@ -37,15 +37,15 @@ const detail = (r) => [r.reg_no, [r.dept, `${r.year ?? ''}${r.section ?? ''}`].f
             <div class="min-w-0 space-y-12">
                 <section>
                     <h2 class="section-title mb-3">Course progress</h2>
-                    <div class="sheet">
+                    <div class="sheet stack">
                         <table>
                             <thead><tr><th class="th">Course</th><th class="th text-right">Students</th><th class="th text-right">Active</th><th class="th text-right">Average solved</th></tr></thead>
                             <tbody>
                                 <tr v-for="c in courseProgress" :key="c.id" class="ruled">
-                                    <td class="td"><Link :href="route('admin.courses.show', c.id)" class="group"><span class="code-tag block">{{ c.code }}</span><span class="font-medium group-hover:text-brand">{{ c.name }}</span></Link></td>
-                                    <td class="td text-right tabular-nums">{{ c.students }}</td>
-                                    <td class="td text-right tabular-nums">{{ c.active }}</td>
-                                    <td class="td whitespace-nowrap text-right tabular-nums">{{ c.avg }} <span class="text-faint">of {{ c.problems }}</span></td>
+                                    <td class="td cell-main"><Link :href="route('admin.courses.show', c.id)" class="group"><span class="code-tag block">{{ c.code }}</span><span class="font-medium group-hover:text-brand">{{ c.name }}</span></Link></td>
+                                    <td class="td text-right tabular-nums" data-l="Students">{{ c.students }}</td>
+                                    <td class="td text-right tabular-nums" data-l="Active">{{ c.active }}</td>
+                                    <td class="td whitespace-nowrap text-right tabular-nums" data-l="Average solved">{{ c.avg }} <span class="text-faint">of {{ c.problems }}</span></td>
                                 </tr>
                                 <tr v-if="!courseProgress.length"><td colspan="4" class="td py-8 text-muted">No courses yet.</td></tr>
                             </tbody>
@@ -55,12 +55,12 @@ const detail = (r) => [r.reg_no, [r.dept, `${r.year ?? ''}${r.section ?? ''}`].f
 
                 <section>
                     <h2 class="section-title mb-3">Latest submissions</h2>
-                    <div class="sheet">
+                    <div class="sheet stack">
                         <table>
                             <thead><tr><th class="th">Student</th><th class="th">Problem</th><th class="th">Result</th><th class="th text-right">When</th></tr></thead>
                             <tbody>
                                 <tr v-for="s in recent" :key="s.id" class="ruled">
-                                    <td class="td font-medium">{{ s.user?.name }}</td>
+                                    <td class="td cell-main font-medium">{{ s.user?.name }}</td>
                                     <td class="td text-muted">{{ s.problem?.name }}</td>
                                     <td class="td text-sm" :class="statusMeta(s.status).cls">{{ statusMeta(s.status).label }}</td>
                                     <td class="td whitespace-nowrap text-right text-sm text-faint">{{ timeAgo(s.created_at) }}</td>

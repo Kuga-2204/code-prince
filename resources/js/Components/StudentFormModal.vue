@@ -40,7 +40,7 @@ const remove = async () => {
 
 <template>
     <Modal :show="show" max-width="2xl" @close="emit('close')">
-        <form class="p-6" @submit.prevent="save">
+        <form class="p-4 sm:p-6" @submit.prevent="save">
             <h2 class="section-title">{{ student ? 'Edit student' : 'Add student' }}</h2>
             <p v-if="!student" class="mt-1 text-sm text-muted">A temporary password is generated and emailed to the student.</p>
             <div v-if="loading" class="py-10 text-center text-muted"><Icon name="loader" class="mx-auto animate-spin" :size="20" /></div>

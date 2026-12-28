@@ -99,7 +99,7 @@ def render(request: Request, component: str, props: dict | None = None, status: 
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <title inertia>{html.escape(config.APP_NAME)}</title>
     <meta name="description" content="Programming practice for students of New Prince Shri Bhavani College of Engineering &amp; Technology.">
     <meta name="theme-color" content="#102a80">

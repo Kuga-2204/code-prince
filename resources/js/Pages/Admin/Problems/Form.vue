@@ -143,8 +143,8 @@ const section = 'border-t-2 border-rule pt-5';
                 <div class="mb-3 flex items-center justify-between">
                     <h2 class="section-title">Problem statement</h2>
                     <div class="flex rounded-lg bg-layer2 p-0.5 text-xs">
-                        <button type="button" class="rounded-md px-3 py-1 font-medium" :class="!preview ? 'bg-layer1 text-fg shadow-sm' : 'text-muted'" @click="preview = false">Write</button>
-                        <button type="button" class="rounded-md px-3 py-1 font-medium" :class="preview ? 'bg-layer1 text-fg shadow-sm' : 'text-muted'" @click="preview = true">Preview</button>
+                        <button type="button" class="min-h-11 rounded-md px-3 py-1 font-medium sm:min-h-0" :class="!preview ? 'bg-layer1 text-fg shadow-sm' : 'text-muted'" @click="preview = false">Write</button>
+                        <button type="button" class="min-h-11 rounded-md px-3 py-1 font-medium sm:min-h-0" :class="preview ? 'bg-layer1 text-fg shadow-sm' : 'text-muted'" @click="preview = true">Preview</button>
                     </div>
                 </div>
                 <template v-if="!preview">

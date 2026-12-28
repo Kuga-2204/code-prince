@@ -79,18 +79,18 @@ const preview = (s) => (s.length > 60 ? s.slice(0, 60).replace(/\n/g, ' ⏎ ') +
             <section class="min-w-0">
                 <h2 class="section-title mb-3">{{ totals.all }} test {{ totals.all === 1 ? 'case' : 'cases' }}<span v-if="totals.all" class="font-normal text-muted">, {{ totals.samples }} shown to students</span></h2>
                 <div class="sheet"><table v-if="testcases.data.length">
-                    <thead><tr><th class="th w-12">#</th><th class="th">Input</th><th class="th">Expected</th><th class="th w-20">Type</th><th class="th w-10"><span class="sr-only">Actions</span></th></tr></thead>
+                    <thead><tr><th class="th hidden w-12 sm:table-cell">#</th><th class="th">Input</th><th class="th">Expected</th><th class="th w-20">Type</th><th class="th w-10"><span class="sr-only">Actions</span></th></tr></thead>
                     <tbody>
                         <template v-for="(t, i) in testcases.data" :key="t.id">
                             <tr class="ruled cursor-pointer hover:bg-layer2/60" @click="expanded = expanded === t.id ? null : t.id">
-                                <td class="td text-faint">{{ (testcases.from ?? 1) + i }}</td>
-                                <td class="td font-mono text-[13px]">{{ preview(t.testcase) }}</td>
-                                <td class="td font-mono text-[13px] text-muted">{{ preview(t.expected_output) }}</td>
+                                <td class="td hidden text-faint sm:table-cell">{{ (testcases.from ?? 1) + i }}</td>
+                                <td class="td break-all font-mono text-[13px]">{{ preview(t.testcase) }}</td>
+                                <td class="td break-all font-mono text-[13px] text-muted">{{ preview(t.expected_output) }}</td>
                                 <td class="td"><span class="text-sm" :class="t.is_trivial ? 'text-info' : 'text-muted'">{{ t.is_trivial ? 'Sample' : 'Hidden' }}</span></td>
                                 <td class="td"><button type="button" class="btn-ghost btn-icon hover:!text-danger" aria-label="Delete test case" @click.stop="remove(t)"><Icon name="trash" :size="16" /></button></td>
                             </tr>
                             <tr v-if="expanded === t.id" class="border-b border-line bg-layer2/40">
-                                <td></td>
+                                <td class="hidden sm:table-cell"></td>
                                 <td class="px-4 py-3"><pre class="whitespace-pre-wrap font-mono text-xs">{{ t.testcase }}</pre></td>
                                 <td class="px-4 py-3" colspan="3"><pre class="whitespace-pre-wrap font-mono text-xs">{{ t.expected_output }}</pre></td>
                             </tr>

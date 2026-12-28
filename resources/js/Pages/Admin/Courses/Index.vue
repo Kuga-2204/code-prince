@@ -21,23 +21,23 @@ const submit = () => form.post(route('admin.courses.store'), { onSuccess: () => 
             <button class="btn-primary btn-sm" @click="show = true"><Icon name="plus" :size="15" /> New course</button>
         </template>
 
-        <div v-if="courses.length" class="sheet">
+        <div v-if="courses.length" class="sheet stack">
             <table>
                 <thead>
                     <tr><th class="th">Course</th><th class="th text-right">Topics</th><th class="th text-right">Problems</th><th class="th text-right">Students</th><th class="th pl-8">Status</th></tr>
                 </thead>
                 <tbody>
                     <tr v-for="c in courses" :key="c.id" class="ruled">
-                        <td class="td">
+                        <td class="td cell-main">
                             <Link :href="route('admin.courses.show', c.id)" class="group">
                                 <span class="code-tag block">{{ c.code }}</span>
                                 <span class="font-medium group-hover:text-brand">{{ c.name }}</span>
                             </Link>
                         </td>
-                        <td class="td text-right tabular-nums text-muted">{{ c.topics_count }}</td>
-                        <td class="td text-right tabular-nums text-muted">{{ c.problems_count }}</td>
-                        <td class="td text-right tabular-nums text-muted">{{ c.students_count }}</td>
-                        <td class="td pl-8"><span :class="c.is_active ? 'text-ok' : 'text-faint'">{{ c.is_active ? 'Active' : 'Archived' }}</span></td>
+                        <td class="td text-right tabular-nums text-muted" data-l="Topics">{{ c.topics_count }}</td>
+                        <td class="td text-right tabular-nums text-muted" data-l="Problems">{{ c.problems_count }}</td>
+                        <td class="td text-right tabular-nums text-muted" data-l="Students">{{ c.students_count }}</td>
+                        <td class="td sm:pl-8"><span :class="c.is_active ? 'text-ok' : 'text-faint'">{{ c.is_active ? 'Active' : 'Archived' }}</span></td>
                     </tr>
                 </tbody>
             </table>

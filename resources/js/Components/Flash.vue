@@ -23,7 +23,7 @@ watch(
 </script>
 
 <template>
-    <div class="pointer-events-none fixed inset-x-4 bottom-5 z-[100] flex justify-center" role="status" aria-live="polite">
+    <div class="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-5 z-[100] flex justify-center" role="status" aria-live="polite">
         <Transition enter-active-class="transition duration-200" enter-from-class="translate-y-2 opacity-0"
             leave-active-class="transition duration-150" leave-to-class="opacity-0">
             <div v-if="visible && message" class="pointer-events-auto flex max-w-xl items-start gap-3 rounded-lg py-3 pl-4 pr-3 text-sm text-white shadow-pop"
