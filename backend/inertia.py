@@ -101,6 +101,8 @@ def render(request: Request, component: str, props: dict | None = None, status: 
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title inertia>{html.escape(config.APP_NAME)}</title>
+    <meta name="description" content="Programming practice for students of New Prince Shri Bhavani College of Engineering &amp; Technology.">
+    <meta name="theme-color" content="#102a80">
     <link rel="icon" href="/favicon.ico">
     <script>
         (function () {{
@@ -110,7 +112,7 @@ def render(request: Request, component: str, props: dict | None = None, status: 
     </script>
     <script>window.__routes = {_script_json(request.app.state.route_table)}; window.__appName = {_script_json(config.APP_NAME)};</script>
 </head>
-<body class="font-sans antialiased">
+<body>
     <div id="app" data-page="{html.escape(json.dumps(page), quote=True)}"></div>
     {_assets()}
 </body>

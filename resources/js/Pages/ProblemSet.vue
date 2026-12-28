@@ -39,60 +39,50 @@ const reset = () => { f.search = f.course = f.topic = f.difficulty = ''; };
 <template>
     <Head title="Problems" />
     <AppLayout>
-        <h1 class="mb-6 text-2xl font-bold tracking-tight">Problems</h1>
+        <h1 class="page-title">Problems</h1>
+        <p class="mt-1 text-lg text-muted">{{ problems.total }} {{ problems.total === 1 ? 'problem' : 'problems' }}{{ hasFilters ? ' match your filters' : ' across your courses' }}</p>
 
-        <div class="mb-4 flex flex-wrap items-center gap-2.5">
-            <div class="relative min-w-[14rem] flex-1">
-                <Icon name="search" :size="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-                <input v-model="f.search" type="search" placeholder="Search problems" class="input !pl-9" />
-            </div>
-            <select v-model="f.course" class="input !w-auto">
+        <div class="mb-6 mt-8 flex flex-wrap items-center gap-2.5">
+            <input v-model="f.search" type="search" placeholder="Search by title" aria-label="Search problems" class="input !w-auto min-w-[14rem] flex-1" />
+            <select v-model="f.course" aria-label="Course" class="input !w-auto max-w-64">
                 <option value="">All courses</option>
-                <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.code }} — {{ c.name }}</option>
+                <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.code }} {{ c.name }}</option>
             </select>
-            <select v-model="f.topic" class="input !w-auto">
+            <select v-model="f.topic" aria-label="Topic" class="input !w-auto max-w-52">
                 <option value="">All topics</option>
                 <option v-for="t in topics" :key="t.id" :value="t.id">{{ t.name }}</option>
             </select>
-            <select v-model="f.difficulty" class="input !w-auto">
+            <select v-model="f.difficulty" aria-label="Difficulty" class="input !w-auto">
                 <option value="">Any difficulty</option>
                 <option v-for="d in difficulties" :key="d.id" :value="d.id">{{ d.difficulty }}</option>
             </select>
-            <button v-if="hasFilters" class="btn-ghost btn-sm" @click="reset"><Icon name="x" :size="14" /> Clear</button>
+            <button v-if="hasFilters" type="button" class="btn-ghost" @click="reset"><Icon name="x" :size="16" /> Clear</button>
         </div>
 
-        <div class="card overflow-hidden">
-            <table class="w-full">
-                <thead class="border-b border-line bg-layer2/40">
+        <div class="sheet">
+            <table v-if="problems.data.length">
+                <thead>
                     <tr>
-                        <th class="th w-14">Status</th>
+                        <th class="th w-10"><span class="sr-only">Status</span></th>
                         <th class="th">Title</th>
-                        <th class="th hidden md:table-cell">Course</th>
-                        <th class="th hidden lg:table-cell">Topics</th>
+                        <th class="th hidden md:table-cell">Topics</th>
+                        <th class="th hidden sm:table-cell">Course</th>
                         <th class="th w-28">Difficulty</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="p in problems.data" :key="p.id" class="table-row">
+                    <tr v-for="p in problems.data" :key="p.id" class="ruled relative hover:bg-layer2/60">
                         <td class="td"><StatusIcon :status="p.status" /></td>
-                        <td class="td">
-                            <Link :href="route('problems.show', p.id)" class="font-medium hover:text-brand">{{ p.name }}</Link>
-                        </td>
-                        <td class="td hidden md:table-cell">
-                            <span class="font-mono text-xs text-muted">{{ p.course?.code }}</span>
-                        </td>
-                        <td class="td hidden lg:table-cell">
-                            <div class="flex flex-wrap gap-1.5">
-                                <span v-for="t in p.topics" :key="t.id" class="chip">{{ t.name }}</span>
-                            </div>
-                        </td>
+                        <td class="td py-3"><Link :href="route('problems.show', p.id)" class="font-medium after:absolute after:inset-0 hover:text-brand">{{ p.name }}</Link></td>
+                        <td class="td hidden text-sm text-muted md:table-cell">{{ p.topics.map((t) => t.name).join(', ') }}</td>
+                        <td class="td hidden sm:table-cell"><span class="font-mono text-[13px] text-muted">{{ p.course?.code }}</span></td>
                         <td class="td"><DifficultyBadge :name="p.difficulty?.difficulty" /></td>
                     </tr>
                 </tbody>
             </table>
-            <EmptyState v-if="!problems.data.length" icon="search" title="No problems found"
-                :text="hasFilters ? 'Try changing or clearing the filters.' : 'No problems are available in your courses yet.'" />
-            <Pagination :meta="problems" class="border-t border-line" />
+            <EmptyState v-else :title="hasFilters ? 'No problems match' : 'No problems yet'"
+                :text="hasFilters ? 'Remove a filter or search for something else.' : 'Problems appear here once your courses have some.'" />
         </div>
+        <Pagination :meta="problems" />
     </AppLayout>
 </template>

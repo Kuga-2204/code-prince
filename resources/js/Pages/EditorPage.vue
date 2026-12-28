@@ -4,6 +4,7 @@ import axios from 'axios';
 import { Head, Link } from '@inertiajs/vue3';
 import { route } from '@/route';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import { ask } from '@/Composables/useConfirm';
 import SplitPane from '@/Components/SplitPane.vue';
 import Icon from '@/Components/Icon.vue';
 import Modal from '@/Components/Modal.vue';
@@ -37,8 +38,8 @@ watch(code, (c) => {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => localStorage.setItem(codeKey(languageId.value), c), 400);
 });
-function resetCode() {
-    if (!confirm('Reset to the starter code? Your current code will be lost.')) return;
+async function resetCode() {
+    if (!(await ask({ title: 'Go back to the starter code?', text: `Your current ${language.value.name} code for this problem will be lost.`, action: 'Reset code', danger: true }))) return;
     code.value = starter(languageId.value);
 }
 
@@ -49,9 +50,9 @@ const bump = (d) => { fontSize.value = Math.min(22, Math.max(11, fontSize.value 
 /* ---------------- left panel ---------------- */
 const tab = ref('description');
 const tabs = computed(() => [
-    { id: 'description', label: 'Description', icon: 'file-text' },
-    ...(props.problem.hints?.length ? [{ id: 'hints', label: 'Hints', icon: 'lightbulb' }] : []),
-    { id: 'submissions', label: 'Submissions', icon: 'history' },
+    { id: 'description', label: 'Problem' },
+    ...(props.problem.hints?.length ? [{ id: 'hints', label: 'Hints' }] : []),
+    { id: 'submissions', label: 'Submissions' },
 ]);
 const openHints = reactive({});
 
@@ -168,66 +169,63 @@ onBeforeUnmount(() => { mq.removeEventListener('change', onMq); clearTimeout(pol
 <template>
     <Head :title="problem.name" />
     <AppLayout full>
-        <div class="h-full overflow-auto bg-app p-2">
+        <div class="h-full overflow-auto bg-layer1">
           <div :class="wide ? 'h-full' : 'flex min-h-[1200px] flex-col'">
-            <SplitPane :direction="wide ? 'horizontal' : 'vertical'" :initial="wide ? 44 : 50" :min="25" :max="75" storage-key="editor-main">
+            <SplitPane :direction="wide ? 'horizontal' : 'vertical'" :initial="wide ? 42 : 50" :min="25" :max="75" storage-key="editor-main">
                 <!-- ===================== LEFT: problem ===================== -->
                 <template #first>
-                    <section class="card mr-0.5 flex h-full flex-col overflow-hidden !rounded-lg">
-                        <div class="flex shrink-0 items-center gap-1 border-b border-line bg-layer2/40 px-2">
-                            <button v-for="t in tabs" :key="t.id" @click="tab = t.id"
-                                class="relative flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium transition"
-                                :class="tab === t.id ? 'text-fg' : 'text-muted hover:text-fg'">
-                                <Icon :name="t.icon" :size="14" :class="tab === t.id && 'text-brand'" /> {{ t.label }}
-                                <span v-if="tab === t.id" class="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-brand"></span>
+                    <section class="flex h-full flex-col overflow-hidden">
+                        <div class="flex h-11 shrink-0 items-stretch border-b border-line px-3">
+                            <button v-for="t in tabs" :key="t.id" type="button" class="tab" :class="tab === t.id && 'tab-on'" :aria-pressed="tab === t.id" @click="tab = t.id">
+                                {{ t.label }}
                             </button>
                         </div>
 
-                        <div class="min-h-0 flex-1 overflow-y-auto p-5">
+                        <div class="min-h-0 flex-1 overflow-y-auto p-6">
                             <!-- Description -->
                             <template v-if="tab === 'description'">
                                 <div class="flex items-start justify-between gap-3">
-                                    <h1 class="text-xl font-semibold leading-snug">{{ problem.name }}</h1>
-                                    <span v-if="localStatus === 'solved'" class="flex shrink-0 items-center gap-1 rounded-full bg-ok/10 px-2.5 py-1 text-xs font-medium text-ok">
-                                        <Icon name="check" :size="13" stroke="2.5" /> Solved
+                                    <h1 class="text-2xl font-semibold leading-tight">{{ problem.name }}</h1>
+                                    <span v-if="localStatus === 'solved'" class="mt-1 flex shrink-0 items-center gap-1 text-sm font-medium text-ok">
+                                        <Icon name="check" :size="16" stroke="2.5" /> Solved
                                     </span>
                                 </div>
-                                <div class="mt-3 flex flex-wrap items-center gap-2">
-                                    <DifficultyBadge :name="problem.difficulty?.difficulty" pill />
-                                    <Link v-if="problem.course" :href="route('courses.show', problem.course.id)" class="chip font-mono hover:text-fg">{{ problem.course.code }}</Link>
-                                    <span v-for="t in problem.topics" :key="t.id" class="chip">{{ t.name }}</span>
+                                <div class="mt-1.5 flex flex-wrap items-baseline gap-x-4 text-sm text-muted">
+                                    <DifficultyBadge :name="problem.difficulty?.difficulty" />
+                                    <Link v-if="problem.course" :href="route('courses.show', problem.course.id)" class="hover:text-fg hover:underline">{{ problem.course.name }}</Link>
+                                    <span v-if="problem.topics.length">{{ problem.topics.map((t) => t.name).join(', ') }}</span>
                                 </div>
 
                                 <div class="prose-problem mt-5" v-html="problem.description"></div>
 
                                 <div v-for="(ex, i) in problem.examples" :key="ex.id ?? i" class="mt-5">
-                                    <p class="mb-2 font-semibold">Example {{ i + 1 }}</p>
-                                    <div class="space-y-2 rounded-lg border-l-2 border-line bg-layer2/60 p-3 font-mono text-[13px] leading-6">
-                                        <div><span class="text-faint">Input:</span><pre class="whitespace-pre-wrap">{{ ex.input }}</pre></div>
-                                        <div><span class="text-faint">Output:</span><pre class="whitespace-pre-wrap">{{ ex.output }}</pre></div>
-                                        <div v-if="ex.explaination" class="font-sans"><span class="font-mono text-faint">Explanation:</span> {{ ex.explaination }}</div>
+                                    <h2 class="mb-2 font-semibold">Example {{ i + 1 }}</h2>
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div class="flex min-w-0 flex-col"><p class="mb-1 text-xs text-muted">Input</p><pre class="io flex-1">{{ ex.input }}</pre></div>
+                                        <div class="flex min-w-0 flex-col"><p class="mb-1 text-xs text-muted">Output</p><pre class="io flex-1">{{ ex.output }}</pre></div>
                                     </div>
+                                    <p v-if="ex.explaination" class="mt-2 text-muted">{{ ex.explaination }}</p>
                                 </div>
 
                                 <div v-if="problem.constraints?.length" class="mt-6">
-                                    <p class="mb-2 font-semibold">Constraints</p>
-                                    <ul class="space-y-1.5">
+                                    <h2 class="mb-2 font-semibold">Constraints</h2>
+                                    <ul class="space-y-1">
                                         <li v-for="(c, i) in problem.constraints" :key="c.id ?? i"
-                                            class="w-fit rounded-md bg-layer2 px-2 py-1 font-mono text-[13px]">{{ c.constraint }}</li>
+                                            class="font-mono text-[13px] leading-6">{{ c.constraint }}</li>
                                     </ul>
                                 </div>
                             </template>
 
                             <!-- Hints -->
                             <template v-else-if="tab === 'hints'">
-                                <p class="mb-4 text-muted">Try the problem on your own first — open a hint only when you are stuck.</p>
-                                <div class="space-y-2">
-                                    <div v-for="(h, i) in problem.hints" :key="h.id ?? i" class="overflow-hidden rounded-lg border border-line">
-                                        <button class="flex w-full items-center justify-between px-4 py-3 text-left font-medium transition hover:bg-layer2/60" @click="openHints[i] = !openHints[i]">
-                                            <span class="flex items-center gap-2"><Icon name="lightbulb" :size="16" class="text-medium" /> Hint {{ i + 1 }}</span>
+                                <p class="mb-4 text-muted">Each hint gives away a little more. Open them one at a time.</p>
+                                <div class="border-t border-line">
+                                    <div v-for="(h, i) in problem.hints" :key="h.id ?? i" class="border-b border-line">
+                                        <button type="button" class="flex w-full items-center justify-between py-3 text-left font-medium hover:text-brand" :aria-expanded="!!openHints[i]" @click="openHints[i] = !openHints[i]">
+                                            Hint {{ i + 1 }}
                                             <Icon name="chevron-down" :size="16" class="text-faint transition" :class="openHints[i] && 'rotate-180'" />
                                         </button>
-                                        <p v-if="openHints[i]" class="border-t border-line bg-layer2/40 px-4 py-3 text-muted">{{ h.brief }}</p>
+                                        <p v-if="openHints[i]" class="pb-4 text-muted">{{ h.brief }}</p>
                                     </div>
                                 </div>
                             </template>
@@ -235,17 +233,16 @@ onBeforeUnmount(() => { mq.removeEventListener('change', onMq); clearTimeout(pol
                             <!-- Submissions -->
                             <template v-else>
                                 <div v-if="loadingHistory && !history" class="flex justify-center py-10 text-faint"><Icon name="loader" class="animate-spin" /></div>
-                                <div v-else-if="history && !history.length" class="py-12 text-center text-muted">
-                                    <Icon name="history" :size="28" class="mx-auto mb-2 text-faint" />
-                                    You have not submitted a solution to this problem yet.
+                                <div v-else-if="history && !history.length" class="text-muted">
+                                    You have not submitted anything for this problem yet.
                                 </div>
-                                <table v-else-if="history" class="w-full text-sm">
-                                    <thead><tr class="text-left text-xs text-faint"><th class="pb-2 font-medium">Status</th><th class="pb-2 font-medium">Language</th><th class="pb-2 font-medium">Runtime</th><th class="pb-2 text-right font-medium">Submitted</th></tr></thead>
+                                <table v-else-if="history" class="w-full">
+                                    <thead><tr class="border-b border-line text-left text-xs text-faint"><th class="pb-2 font-medium">Status</th><th class="pb-2 font-medium">Language</th><th class="pb-2 font-medium">Runtime</th><th class="pb-2 text-right font-medium">Submitted</th></tr></thead>
                                     <tbody>
-                                        <tr v-for="s in history" :key="s.id" class="cursor-pointer border-t border-line transition hover:bg-layer2/60" @click="openDetail(s)">
-                                            <td class="py-2.5 font-medium" :class="statusMeta(s.status).cls">{{ statusMeta(s.status).label }}</td>
+                                        <tr v-for="s in history" :key="s.id" class="cursor-pointer border-b border-line text-sm hover:bg-layer2/60" @click="openDetail(s)">
+                                            <td class="py-2.5"><button type="button" class="text-left font-medium" :class="statusMeta(s.status).cls">{{ statusMeta(s.status).label }}</button></td>
                                             <td class="py-2.5 text-muted">{{ LANGUAGES[s.language_id] }}</td>
-                                            <td class="py-2.5 text-muted">{{ s.runtime_ms != null ? s.runtime_ms + ' ms' : '—' }}</td>
+                                            <td class="py-2.5 text-muted">{{ s.runtime_ms != null ? s.runtime_ms + ' ms' : '' }}</td>
                                             <td class="py-2.5 text-right text-faint">{{ timeAgo(s.created_at) }}</td>
                                         </tr>
                                     </tbody>
@@ -257,21 +254,18 @@ onBeforeUnmount(() => { mq.removeEventListener('change', onMq); clearTimeout(pol
 
                 <!-- ===================== RIGHT: editor + console ===================== -->
                 <template #second>
-                    <div class="ml-0.5 h-full">
+                    <div class="h-full">
                         <SplitPane direction="vertical" :initial="62" :min="25" :max="85" storage-key="editor-right">
                             <template #first>
-                                <section class="card mb-0.5 flex h-full flex-col overflow-hidden !rounded-lg">
-                                    <div class="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-layer2/40 px-3 py-1.5">
-                                        <div class="flex items-center gap-2">
-                                            <Icon name="code" :size="15" class="text-ok" />
-                                            <select v-model="languageId" class="cursor-pointer rounded-md border-0 bg-transparent py-1 pl-1 pr-7 text-xs font-medium text-fg focus:ring-0">
-                                                <option v-for="l in languages" :key="l.id" :value="l.id" class="bg-layer1">{{ l.name }}</option>
-                                            </select>
-                                        </div>
+                                <section class="flex h-full flex-col overflow-hidden">
+                                    <div class="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line px-3">
+                                        <select v-model="languageId" aria-label="Language" class="input !min-h-8 !w-auto !py-0 !text-xs font-medium">
+                                            <option v-for="l in languages" :key="l.id" :value="l.id">{{ l.name }}</option>
+                                        </select>
                                         <div class="flex items-center gap-0.5 text-muted">
-                                            <button class="btn-ghost !px-2 !py-1 text-xs" title="Smaller font" @click="bump(-1)">A−</button>
-                                            <button class="btn-ghost !px-2 !py-1 text-xs" title="Larger font" @click="bump(1)">A+</button>
-                                            <button class="btn-ghost !p-1.5" title="Reset to starter code" @click="resetCode"><Icon name="refresh" :size="15" /></button>
+                                            <button type="button" class="btn-ghost btn-sm !px-2" title="Smaller text" aria-label="Smaller text" @click="bump(-1)">A−</button>
+                                            <button type="button" class="btn-ghost btn-sm !px-2" title="Larger text" aria-label="Larger text" @click="bump(1)">A+</button>
+                                            <button type="button" class="btn-ghost btn-sm !px-2" @click="resetCode">Reset</button>
                                         </div>
                                     </div>
                                     <div class="min-h-0 flex-1">
@@ -281,22 +275,20 @@ onBeforeUnmount(() => { mq.removeEventListener('change', onMq); clearTimeout(pol
                             </template>
 
                             <template #second>
-                                <section class="card mt-0.5 flex h-full flex-col overflow-hidden !rounded-lg">
-                                    <div class="flex shrink-0 items-center justify-between border-b border-line bg-layer2/40 px-2">
-                                        <div class="flex items-center gap-1">
-                                            <button v-for="[id, label, icon] in [['testcase', 'Testcase', 'flask'], ['result', 'Result', 'terminal']]" :key="id"
-                                                class="relative flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium transition"
-                                                :class="consoleTab === id ? 'text-fg' : 'text-muted hover:text-fg'" @click="consoleTab = id">
-                                                <Icon :name="icon" :size="14" :class="consoleTab === id && 'text-ok'" /> {{ label }}
-                                                <span v-if="consoleTab === id" class="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-brand"></span>
+                                <section class="flex h-full flex-col overflow-hidden">
+                                    <div class="flex h-12 shrink-0 items-stretch justify-between border-b border-line pl-1 pr-3">
+                                        <div class="flex items-stretch">
+                                            <button v-for="[id, label] in [['testcase', 'Test cases'], ['result', 'Result']]" :key="id"
+                                                type="button" class="tab" :class="consoleTab === id && 'tab-on'" :aria-pressed="consoleTab === id" @click="consoleTab = id">
+                                                {{ label }}
                                             </button>
                                         </div>
-                                        <div class="flex items-center gap-2 py-1.5">
-                                            <button class="btn-secondary btn-sm" :disabled="busy" title="Run on the sample test cases (Ctrl + ')" @click="run">
-                                                <Icon :name="running ? 'loader' : 'play'" :size="13" :class="running && 'animate-spin'" /> Run
+                                        <div class="flex items-center gap-2">
+                                            <button type="button" class="btn-secondary btn-sm" :disabled="busy" title="Run on the sample test cases (Ctrl + ')" @click="run">
+                                                <Icon :name="running ? 'loader' : 'play'" :size="14" :class="running && 'animate-spin'" /> Run
                                             </button>
-                                            <button class="btn-primary btn-sm" :disabled="busy" title="Submit against all test cases (Ctrl + Enter)" @click="submit">
-                                                <Icon :name="submitting ? 'loader' : 'upload'" :size="13" :class="submitting && 'animate-spin'" /> Submit
+                                            <button type="button" class="btn-primary btn-sm" :disabled="busy" title="Submit against all test cases (Ctrl + Enter)" @click="submit">
+                                                <Icon v-if="submitting" name="loader" :size="14" class="animate-spin" /> Submit
                                             </button>
                                         </div>
                                     </div>
@@ -305,31 +297,27 @@ onBeforeUnmount(() => { mq.removeEventListener('change', onMq); clearTimeout(pol
                                         <!-- testcase editor -->
                                         <template v-if="consoleTab === 'testcase'">
                                             <div class="mb-3 flex flex-wrap items-center gap-2">
-                                                <div v-for="(c, i) in cases" :key="i" class="group relative">
-                                                    <button class="rounded-lg px-3 py-1.5 text-xs font-medium transition"
-                                                        :class="activeCase === i ? 'bg-layer3 text-fg' : 'bg-layer2 text-muted hover:text-fg'" @click="activeCase = i">
+                                                <div v-for="(c, i) in cases" :key="i" class="flex">
+                                                    <button type="button" class="pick" :class="activeCase === i && '!border-fg !text-fg'" @click="activeCase = i">
                                                         Case {{ i + 1 }}
                                                     </button>
-                                                    <button v-if="cases.length > 1" class="absolute -right-1 -top-1 hidden h-4 w-4 items-center justify-center rounded-full bg-layer3 text-faint hover:text-danger group-hover:flex" @click="removeCase(i)">
-                                                        <Icon name="x" :size="10" />
-                                                    </button>
+                                                    <button v-if="cases.length > 1 && activeCase === i" type="button" class="ml-0.5 rounded-md px-1 text-faint hover:text-danger" :aria-label="`Remove case ${i + 1}`" @click="removeCase(i)"><Icon name="x" :size="15" /></button>
                                                 </div>
-                                                <button v-if="cases.length < 5" class="rounded-lg bg-layer2 p-1.5 text-muted transition hover:text-fg" title="Add custom test case" @click="addCase"><Icon name="plus" :size="14" /></button>
+                                                <button v-if="cases.length < 5" type="button" class="btn-ghost btn-sm !px-2" @click="addCase"><Icon name="plus" :size="15" /> Add your own</button>
                                             </div>
-                                            <label class="mb-1 block text-xs text-faint">Input (stdin)</label>
-                                            <textarea v-model="cases[activeCase].input" rows="4" spellcheck="false"
-                                                class="w-full resize-y rounded-lg border-0 bg-layer2 px-3 py-2 font-mono text-[13px] focus:ring-1 focus:ring-brand"></textarea>
+                                            <label for="case-input" class="mb-1 block text-xs text-muted">Input (stdin)</label>
+                                            <textarea id="case-input" v-model="cases[activeCase].input" rows="3" spellcheck="false" class="input resize-y font-mono !text-[13px] leading-6"></textarea>
                                             <template v-if="cases[activeCase].expected != null">
-                                                <label class="mb-1 mt-3 block text-xs text-faint">Expected output</label>
-                                                <pre class="whitespace-pre-wrap rounded-lg bg-layer2 px-3 py-2 font-mono text-[13px]">{{ cases[activeCase].expected }}</pre>
+                                                <p class="mb-1 mt-3 text-xs text-muted">Expected output</p>
+                                                <pre class="io">{{ cases[activeCase].expected }}</pre>
                                             </template>
                                         </template>
 
                                         <!-- results -->
                                         <template v-else>
-                                            <p v-if="!resultKind" class="py-8 text-center text-muted">Run your code or submit it to see the result here.</p>
+                                            <p v-if="!resultKind" class="text-muted">Run tries your code on the cases above. Submit checks it against the hidden ones and saves the result.</p>
                                             <div v-else-if="resultKind === 'run' && running" class="flex items-center gap-3 py-6 text-info">
-                                                <Icon name="loader" :size="20" class="animate-spin" /> Running on sample test cases…
+                                                <Icon name="loader" :size="20" class="animate-spin" /> Running your code
                                             </div>
                                             <ResultPanel v-else :kind="resultKind" :run="runResult" :submission="current" />
                                         </template>
@@ -344,22 +332,18 @@ onBeforeUnmount(() => { mq.removeEventListener('change', onMq); clearTimeout(pol
         </div>
 
         <!-- submission detail -->
-        <Modal :show="!!detail" max-width="2xl" @close="detail = null">
+        <Modal :show="!!detail" max-width="2xl" label="Submission" @close="detail = null">
             <div v-if="detail" class="p-6">
                 <div class="flex items-start justify-between gap-4">
                     <div>
-                        <p class="text-lg font-semibold" :class="statusMeta(detail.status).cls">{{ statusMeta(detail.status).label }}</p>
-                        <p class="mt-0.5 text-xs text-muted">{{ LANGUAGES[detail.language_id] }} · {{ timeAgo(detail.created_at) }}
-                            <template v-if="detail.total_count"> · {{ detail.passed_count }} / {{ detail.total_count }} passed</template>
-                            <template v-if="detail.runtime_ms != null"> · {{ detail.runtime_ms }} ms</template>
-                        </p>
+                        <p class="text-sm text-muted">{{ LANGUAGES[detail.language_id] }}, submitted {{ timeAgo(detail.created_at) }}</p>
                     </div>
-                    <button class="btn-ghost !p-1.5" @click="detail = null"><Icon name="x" /></button>
+                    <button type="button" class="btn-ghost btn-icon -mr-2 -mt-2" aria-label="Close" @click="detail = null"><Icon name="x" /></button>
                 </div>
-                <div class="mt-4"><ResultPanel kind="submit" :submission="detail" /></div>
-                <p class="mb-1 mt-5 text-xs text-faint">Code</p>
+                <div class="mt-1"><ResultPanel kind="submit" :submission="detail" /></div>
+                <p class="mb-1 mt-5 text-xs text-muted">Your code</p>
                 <pre class="max-h-72 overflow-auto rounded-lg bg-layer2 p-3 font-mono text-[13px] leading-6">{{ detail.code }}</pre>
-                <div class="mt-4 flex justify-end"><button class="btn-secondary btn-sm" @click="loadCode(detail)">Load into editor</button></div>
+                <div class="mt-4 flex justify-end"><button type="button" class="btn-secondary" @click="loadCode(detail)">Open in the editor</button></div>
             </div>
         </Modal>
     </AppLayout>

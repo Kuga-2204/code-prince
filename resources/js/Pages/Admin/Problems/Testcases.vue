@@ -6,6 +6,7 @@ import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Icon from '@/Components/Icon.vue';
 import Pagination from '@/Components/Pagination.vue';
 import EmptyState from '@/Components/EmptyState.vue';
+import { ask } from '@/Composables/useConfirm';
 
 const props = defineProps({ problem: Object, testcases: Object, totals: Object });
 
@@ -18,7 +19,7 @@ const upload = () => form.post(route('admin.problems.testcases.import', props.pr
     preserveScroll: true, forceFormData: true,
     onSuccess: () => { form.reset('file'); if (input.value) input.value.value = ''; },
 });
-const remove = (t) => confirm('Delete this test case?') && router.delete(route('admin.problems.testcases.destroy', [props.problem.id, t.id]), { preserveScroll: true });
+const remove = async (t) => (await ask({ title: 'Delete this test case?', text: 'This cannot be undone.', action: 'Delete', danger: true })) && router.delete(route('admin.problems.testcases.destroy', [props.problem.id, t.id]), { preserveScroll: true });
 const expanded = ref(null);
 const preview = (s) => (s.length > 60 ? s.slice(0, 60).replace(/\n/g, ' ⏎ ') + '…' : s.replace(/\n/g, ' ⏎ '));
 </script>
@@ -29,40 +30,37 @@ const preview = (s) => (s.length > 60 ? s.slice(0, 60).replace(/\n/g, ' ⏎ ') +
         <template #actions>
             <a v-if="totals.all" :href="route('admin.problems.testcases.export', problem.id)" class="btn-secondary btn-sm"><Icon name="download" :size="14" /> Export CSV</a>
         </template>
-        <Link :href="route('admin.problems.edit', problem.id)" class="mb-4 inline-flex items-center gap-1 text-xs text-muted hover:text-fg"><Icon name="arrow-left" :size="14" /> Back to problem</Link>
+        <Link :href="route('admin.problems.edit', problem.id)" class="back-link"><Icon name="arrow-left" :size="15" /> Edit problem</Link>
 
-        <div class="grid gap-5 lg:grid-cols-5">
+        <div class="grid items-start gap-x-12 gap-y-10 lg:grid-cols-[1fr_1.4fr]">
             <!-- upload -->
-            <form class="card p-5 lg:col-span-2" @submit.prevent="upload">
-                <h3 class="font-semibold">Upload test cases</h3>
-                <p class="mt-1 text-xs text-muted">One row per test case. The file needs a header row.</p>
+            <form class="card min-w-0 p-5" @submit.prevent="upload">
+                <h2 class="text-lg font-semibold">Import from CSV</h2>
+                <p class="mt-1 text-sm text-muted">One row per test case. The file needs a header row.</p>
 
-                <div class="mt-4 overflow-hidden rounded-lg border border-line bg-layer2/50 font-mono text-[11px] leading-5">
-                    <div class="grid grid-cols-3 border-b border-line bg-layer2 px-3 py-1.5 text-faint"><span>input</span><span>expected_output</span><span>is_sample</span></div>
-                    <div class="grid grid-cols-3 px-3 py-1"><span>"3⏎1 2 3"</span><span>6</span><span>1</span></div>
-                    <div class="grid grid-cols-3 px-3 py-1"><span>"2⏎5 5"</span><span>10</span><span>0</span></div>
+                <div class="mt-4 overflow-hidden rounded-lg border border-line font-mono text-[13px] leading-6">
+                    <div class="grid grid-cols-[1fr_1.5fr_1fr] gap-x-2 border-b border-line bg-layer2 px-3 py-1.5 text-faint"><span>input</span><span>expected_output</span><span>is_sample</span></div>
+                    <div class="grid grid-cols-[1fr_1.5fr_1fr] gap-x-2 px-3 py-1"><span>"3⏎1 2 3"</span><span>6</span><span>1</span></div>
+                    <div class="grid grid-cols-[1fr_1.5fr_1fr] gap-x-2 px-3 py-1"><span>"2⏎5 5"</span><span>10</span><span>0</span></div>
                 </div>
-                <ul class="mt-3 space-y-1 text-xs text-muted">
-                    <li><b class="text-fg">input</b> — text given to the program on stdin (multi-line cells are fine)</li>
-                    <li><b class="text-fg">expected_output</b> — what it must print (surrounding whitespace is ignored)</li>
-                    <li><b class="text-fg">is_sample</b> — 1 = shown to students and used by “Run”; 0 = hidden</li>
+                <ul class="mt-4 space-y-1.5 text-sm text-muted">
+                    <li><b class="font-medium text-fg">input</b> is given to the program on stdin. Cells can have several lines.</li>
+                    <li><b class="font-medium text-fg">expected_output</b> is what it must print. Trailing whitespace is ignored.</li>
+                    <li><b class="font-medium text-fg">is_sample</b> is 1 for cases students can see and Run, 0 for hidden ones.</li>
                 </ul>
-                <a :href="route('admin.testcases.template')" class="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:underline"><Icon name="download" :size="13" /> Download template (.csv)</a>
+                <a :href="route('admin.testcases.template')" class="link mt-3 inline-block text-sm">Download a template</a>
 
-                <div class="mt-4 cursor-pointer rounded-xl border-2 border-dashed px-4 py-7 text-center transition"
-                    :class="dragging ? 'border-brand bg-brand/5' : 'border-line hover:border-faint'"
+                <button type="button" class="mt-4 block w-full rounded-lg border border-dashed px-4 py-6 text-center text-sm transition-colors"
+                    :class="dragging ? 'border-brand bg-brand/5' : 'border-faint/60 hover:bg-layer2/60'"
                     @click="input.click()" @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="onDrop">
-                    <Icon name="upload" :size="22" class="mx-auto text-faint" />
-                    <p class="mt-2 text-sm">
-                        <span v-if="form.file" class="font-medium">{{ form.file.name }}</span>
-                        <span v-else class="text-muted">Drop a .csv file here or <span class="text-brand">browse</span></span>
-                    </p>
-                    <input ref="input" type="file" accept=".csv,.txt" class="hidden" @input="pick($event.target.files[0])" />
-                </div>
+                    <span v-if="form.file" class="break-all font-medium">{{ form.file.name }}</span>
+                    <span v-else class="text-muted">Drop a CSV file here, or <span class="link">choose one</span></span>
+                </button>
+                <input ref="input" type="file" accept=".csv,.txt" class="hidden" @input="pick($event.target.files[0])" />
 
                 <div class="mt-4 flex gap-4 text-sm">
-                    <label class="flex items-center gap-2"><input v-model="form.mode" type="radio" value="replace" class="text-brand focus:ring-brand" /> Replace existing</label>
-                    <label class="flex items-center gap-2"><input v-model="form.mode" type="radio" value="append" class="text-brand focus:ring-brand" /> Append</label>
+                    <label class="flex items-center gap-2"><input v-model="form.mode" type="radio" value="replace" /> Replace existing</label>
+                    <label class="flex items-center gap-2"><input v-model="form.mode" type="radio" value="append" /> Add to existing</label>
                 </div>
 
                 <div v-if="Object.keys(form.errors).length" class="mt-4 rounded-lg bg-danger/10 p-3">
@@ -73,26 +71,23 @@ const preview = (s) => (s.length > 60 ? s.slice(0, 60).replace(/\n/g, ' ⏎ ') +
                 </div>
 
                 <button class="btn-primary mt-5 w-full" :disabled="!form.file || form.processing">
-                    <Icon :name="form.processing ? 'loader' : 'upload'" :size="16" :class="form.processing && 'animate-spin'" /> Import test cases
+                    <Icon v-if="form.processing" name="loader" :size="16" class="animate-spin" /> Import test cases
                 </button>
             </form>
 
             <!-- list -->
-            <section class="card overflow-hidden lg:col-span-3">
-                <header class="flex items-center justify-between border-b border-line px-5 py-3.5">
-                    <h3 class="font-semibold">Current test cases</h3>
-                    <p class="text-xs text-muted"><b class="text-fg">{{ totals.all }}</b> total · <b class="text-fg">{{ totals.samples }}</b> sample</p>
-                </header>
-                <table v-if="testcases.data.length" class="w-full">
-                    <thead class="border-b border-line bg-layer2/40"><tr><th class="th w-12">#</th><th class="th">Input</th><th class="th">Expected</th><th class="th w-20">Type</th><th class="th w-10"></th></tr></thead>
+            <section class="min-w-0">
+                <h2 class="section-title mb-3">{{ totals.all }} test {{ totals.all === 1 ? 'case' : 'cases' }}<span v-if="totals.all" class="font-normal text-muted">, {{ totals.samples }} shown to students</span></h2>
+                <div class="sheet"><table v-if="testcases.data.length">
+                    <thead><tr><th class="th w-12">#</th><th class="th">Input</th><th class="th">Expected</th><th class="th w-20">Type</th><th class="th w-10"><span class="sr-only">Actions</span></th></tr></thead>
                     <tbody>
                         <template v-for="(t, i) in testcases.data" :key="t.id">
-                            <tr class="table-row cursor-pointer" @click="expanded = expanded === t.id ? null : t.id">
+                            <tr class="ruled cursor-pointer hover:bg-layer2/60" @click="expanded = expanded === t.id ? null : t.id">
                                 <td class="td text-faint">{{ (testcases.from ?? 1) + i }}</td>
-                                <td class="td font-mono text-xs">{{ preview(t.testcase) }}</td>
-                                <td class="td font-mono text-xs text-muted">{{ preview(t.expected_output) }}</td>
-                                <td class="td"><span class="chip" :class="t.is_trivial ? '!bg-info/10 !text-info' : ''">{{ t.is_trivial ? 'Sample' : 'Hidden' }}</span></td>
-                                <td class="td"><button class="text-faint hover:text-danger" @click.stop="remove(t)"><Icon name="trash" :size="14" /></button></td>
+                                <td class="td font-mono text-[13px]">{{ preview(t.testcase) }}</td>
+                                <td class="td font-mono text-[13px] text-muted">{{ preview(t.expected_output) }}</td>
+                                <td class="td"><span class="text-sm" :class="t.is_trivial ? 'text-info' : 'text-muted'">{{ t.is_trivial ? 'Sample' : 'Hidden' }}</span></td>
+                                <td class="td"><button type="button" class="btn-ghost btn-icon hover:!text-danger" aria-label="Delete test case" @click.stop="remove(t)"><Icon name="trash" :size="16" /></button></td>
                             </tr>
                             <tr v-if="expanded === t.id" class="border-b border-line bg-layer2/40">
                                 <td></td>
@@ -102,8 +97,8 @@ const preview = (s) => (s.length > 60 ? s.slice(0, 60).replace(/\n/g, ' ⏎ ') +
                         </template>
                     </tbody>
                 </table>
-                <EmptyState v-else icon="flask" title="No test cases yet" text="Upload a CSV file to add test cases. Submissions cannot be judged without them." />
-                <Pagination :meta="testcases" class="border-t border-line" />
+                <EmptyState v-else title="No test cases yet" text="Submissions to this problem cannot be judged until you import some." /></div>
+                <Pagination :meta="testcases" />
             </section>
         </div>
     </AdminLayout>

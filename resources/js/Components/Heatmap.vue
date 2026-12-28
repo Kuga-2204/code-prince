@@ -1,9 +1,11 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 const props = defineProps({ data: { type: Object, default: () => ({}) } });   // { 'YYYY-MM-DD': { total, accepted } }
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const nice = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 const weeks = computed(() => {
     const end = new Date();
@@ -14,45 +16,45 @@ const weeks = computed(() => {
     for (let d = new Date(start); d <= end; ) {
         const week = [];
         for (let i = 0; i < 7; i++, d.setDate(d.getDate() + 1)) {
-            week.push(d > end ? null : { date: iso(d), month: d.getMonth(), ...(props.data[iso(d)] ?? { total: 0, accepted: 0 }) });
+            const day = props.data[iso(d)] ?? { total: 0, accepted: 0 };
+            week.push(d > end ? null : { ...day, month: d.getMonth(), date: iso(d),
+                title: day.total ? `${nice.format(d)}: ${plural(day.total, 'submission')}, ${day.accepted} accepted` : `${nice.format(d)}: nothing submitted` });
         }
         out.push(week);
     }
     return out;
 });
 
-const monthLabels = computed(() => weeks.value.map((w, i) => {
-    const first = w.find(Boolean);
-    const prev = weeks.value[i - 1]?.find(Boolean);
-    return first && (!prev || prev.month !== first.month) ? new Date(first.date + 'T00:00').toLocaleString('en', { month: 'short' }) : '';
-}));
+const monthLabels = computed(() => {
+    const starts = weeks.value.flatMap((w, i) => (i === 0 || weeks.value[i - 1][0].month !== w[0].month ? [i] : []));
+    return starts
+        .filter((at, k) => (starts[k + 1] ?? weeks.value.length) - at >= 3)      // no room for a label otherwise
+        .map((at) => ({ at, name: new Date(weeks.value[at][0].date + 'T00:00').toLocaleString('en', { month: 'short' }) }));
+});
 
+const cls = ['bg-layer3/70', 'bg-brand/30', 'bg-brand/55', 'bg-brand/80', 'bg-brand'];
 const level = (c) => (c.total === 0 ? 0 : c.total < 2 ? 1 : c.total < 4 ? 2 : c.total < 7 ? 3 : 4);
-const cls = ['bg-layer3', 'bg-ok/25', 'bg-ok/50', 'bg-ok/75', 'bg-ok'];
 const total = computed(() => Object.values(props.data).reduce((a, c) => a + c.total, 0));
 const days = computed(() => Object.keys(props.data).length);
+const cols = computed(() => ({ gridTemplateColumns: `repeat(${weeks.value.length}, minmax(11px, 1fr))` }));
+
+const scroller = ref(null);
+onMounted(() => { scroller.value.scrollLeft = scroller.value.scrollWidth; });      // phones: open on the most recent weeks
 </script>
 
 <template>
     <div>
-        <div class="mb-3 flex items-baseline justify-between text-xs text-muted">
-            <span><b class="text-fg">{{ total }}</b> submissions on <b class="text-fg">{{ days }}</b> active days in the last year</span>
-            <span class="flex items-center gap-1">Less
-                <i v-for="(c, i) in cls" :key="i" class="h-2.5 w-2.5 rounded-sm" :class="c"></i> More</span>
+        <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2 text-sm text-muted">
+            <span>{{ plural(total, 'submission') }} on {{ plural(days, 'day') }} in the last year</span>
+            <span class="flex items-center gap-1 text-xs">Fewer <i v-for="c in cls" :key="c" class="h-3 w-3 rounded-[2px]" :class="c"></i> More</span>
         </div>
-        <div class="overflow-x-auto pb-1">
-            <div class="inline-flex flex-col gap-1">
-                <div class="flex gap-[3px] pl-0 text-[10px] text-faint">
-                    <span v-for="(m, i) in monthLabels" :key="i" class="w-[11px] overflow-visible whitespace-nowrap">{{ m }}</span>
-                </div>
-                <div class="flex gap-[3px]">
-                    <div v-for="(w, i) in weeks" :key="i" class="flex flex-col gap-[3px]">
-                        <template v-for="(c, j) in w" :key="j">
-                            <i v-if="c" class="h-[11px] w-[11px] rounded-sm" :class="cls[level(c)]"
-                                :title="`${c.date}: ${c.total} submission(s), ${c.accepted} accepted`"></i>
-                            <i v-else class="h-[11px] w-[11px]"></i>
-                        </template>
-                    </div>
+        <div ref="scroller" class="overflow-x-auto pb-1">
+            <div class="grid gap-[3px] text-xs text-faint" :style="cols">
+                <span v-for="m in monthLabels" :key="m.at" class="w-0 whitespace-nowrap" :style="{ gridColumnStart: m.at + 1, gridRow: 1 }">{{ m.name }}</span>
+            </div>
+            <div class="grid gap-[3px]" :style="cols">
+                <div v-for="(w, i) in weeks" :key="i" class="grid gap-[3px]">
+                    <i v-for="(c, j) in w" :key="j" class="aspect-square rounded-[2px]" :class="c && cls[level(c)]" :title="c?.title"></i>
                 </div>
             </div>
         </div>

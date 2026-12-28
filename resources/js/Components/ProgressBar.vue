@@ -1,11 +1,18 @@
 <script setup>
 import { computed } from 'vue';
-const props = defineProps({ value: Number, max: Number });
-const pct = computed(() => (props.max ? Math.round((props.value / props.max) * 100) : 0));
+
+// One cell per problem while they still fit, a plain bar after that.
+const props = defineProps({ value: Number, max: Number, color: { type: String, default: 'bg-brand' }, cells: { type: Number, default: 24 } });
+const pct = computed(() => (props.max ? Math.min(100, Math.round((props.value / props.max) * 100)) : 0));
 </script>
 
 <template>
-    <div class="h-1.5 w-full overflow-hidden rounded-full bg-layer3">
-        <div class="h-full rounded-full bg-ok transition-all" :style="{ width: pct + '%' }"></div>
+    <div role="progressbar" :aria-valuenow="value" aria-valuemin="0" :aria-valuemax="max" class="flex h-2 w-full gap-[3px]">
+        <template v-if="max > 0 && max <= cells">
+            <i v-for="n in max" :key="n" class="flex-1 rounded-[1px]" :class="n <= value ? color : 'bg-layer3'"></i>
+        </template>
+        <div v-else class="flex-1 overflow-hidden rounded-[1px] bg-layer3">
+            <div class="h-full" :class="color" :style="{ width: pct + '%' }"></div>
+        </div>
     </div>
 </template>

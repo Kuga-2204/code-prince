@@ -1,16 +1,16 @@
 export const LANGUAGES = { 71: 'Python 3', 62: 'Java', 54: 'C++', 50: 'C', 63: 'JavaScript' };
 
 const META = {
-    right: { label: 'Accepted', cls: 'text-ok', bg: 'bg-ok/10' },
-    wrong: { label: 'Wrong Answer', cls: 'text-danger', bg: 'bg-danger/10' },
-    error: { label: 'Runtime / Compile Error', cls: 'text-danger', bg: 'bg-danger/10' },
-    tle: { label: 'Time Limit Exceeded', cls: 'text-medium', bg: 'bg-medium/10' },
-    mle: { label: 'Memory Limit Exceeded', cls: 'text-medium', bg: 'bg-medium/10' },
-    queued: { label: 'In queue…', cls: 'text-info', bg: 'bg-info/10' },
-    processing: { label: 'Judging…', cls: 'text-info', bg: 'bg-info/10' },
+    right: { label: 'Accepted', cls: 'text-ok' },
+    wrong: { label: 'Wrong answer', cls: 'text-danger' },
+    error: { label: 'Runtime or compile error', cls: 'text-danger' },
+    tle: { label: 'Time limit exceeded', cls: 'text-medium' },
+    mle: { label: 'Memory limit exceeded', cls: 'text-medium' },
+    queued: { label: 'In the queue', cls: 'text-info' },
+    processing: { label: 'Being judged', cls: 'text-info' },
 };
 
-export const statusMeta = (s) => META[s] ?? { label: s, cls: 'text-muted', bg: 'bg-layer2' };
+export const statusMeta = (s) => META[s] ?? { label: s, cls: 'text-muted' };
 export const isPending = (s) => s === 'queued' || s === 'processing';
 
 export function timeAgo(iso) {

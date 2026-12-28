@@ -4,9 +4,9 @@ defineProps({ status: String });
 </script>
 
 <template>
-    <span class="inline-flex w-5 justify-center">
-        <Icon v-if="status === 'solved'" name="check" :size="16" stroke="2.5" class="text-ok" title="Solved" />
-        <span v-else-if="status === 'attempted'" class="h-2 w-2 rounded-full bg-medium" title="Attempted"></span>
-        <span v-else class="h-1.5 w-1.5 rounded-full bg-line"></span>
+    <span class="inline-flex w-5 items-center align-middle justify-center">
+        <template v-if="status === 'solved'"><Icon name="check" :size="17" stroke="2.5" class="text-ok" /><span class="sr-only">Solved</span></template>
+        <template v-else-if="status === 'attempted'"><span class="h-2.5 w-2.5 rounded-full border-2 border-medium" title="Attempted"></span><span class="sr-only">Attempted</span></template>
+        <span v-else class="sr-only">Not started</span>
     </span>
 </template>

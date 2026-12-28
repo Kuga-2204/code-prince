@@ -1,5 +1,5 @@
 import './bootstrap';
-import '@fontsource-variable/inter';
+import '@fontsource-variable/anek-latin';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
 import '../css/app.css';
@@ -14,7 +14,7 @@ const appName = window.__appName || 'Code Prince';
 const pages = import.meta.glob('./Pages/**/*.vue');
 
 createInertiaApp({
-    title: (title) => `${title} - ${appName}`,
+    title: (title) => `${title} | ${appName}`,
     resolve: (name) => pages[`./Pages/${name}.vue`](),
     setup({ el, App, props, plugin }) {
         return createApp({ render: () => h(App, props) })
@@ -23,6 +23,6 @@ createInertiaApp({
             .mount(el);
     },
     progress: {
-        color: '#4B5563',
+        color: '#FFD91A',
     },
 });

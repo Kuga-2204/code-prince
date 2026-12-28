@@ -3,8 +3,7 @@ defineProps({ row: Object });
 </script>
 
 <template>
-    <td class="td text-center tabular-nums text-easy">{{ row.easy }}</td>
-    <td class="td text-center tabular-nums text-medium">{{ row.medium }}</td>
-    <td class="td text-center tabular-nums text-hard">{{ row.hard }}</td>
-    <td class="td text-center font-semibold tabular-nums">{{ row.total }}</td>
+    <td v-for="[k, cls] in [['easy', 'text-easy'], ['medium', 'text-medium'], ['hard', 'text-hard']]" :key="k"
+        class="td text-right tabular-nums" :class="row[k] ? cls : 'text-faint'">{{ row[k] }}</td>
+    <td class="td text-right font-semibold tabular-nums">{{ row.total }}</td>
 </template>

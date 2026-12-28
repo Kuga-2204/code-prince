@@ -42,9 +42,11 @@ def error_page(request: Request, status: int, message: str):
     if wants_json(request):
         return JSONResponse({"message": message}, status)
     return HTMLResponse(
-        f'<!DOCTYPE html><title>{status}</title><body style="font-family:system-ui;display:grid;place-items:center;'
-        f'min-height:90vh;color:#334155"><div><h1>{status}</h1><p>{html.escape(message)}</p>'
-        '<a href="/">Back to Code Prince</a></div>', status)
+        f'<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+        f'<title>{status} | {html.escape(config.APP_NAME)}</title><body style="margin:0;min-height:100vh;box-sizing:border-box;'
+        'padding:18vh 24px 24px;background:#102a80;color:#fff;font:18px/1.5 system-ui,sans-serif"><div style="max-width:34rem;margin:auto">'
+        f'<img src="/images/crest.png" alt="" height="72"><h1 style="margin:24px 0 0;font-size:32px;line-height:1.2">{html.escape(message)}</h1>'
+        f'<p style="margin:8px 0 24px;opacity:.8">Error {status}</p><a href="/" style="color:#ffd91a">Back to {html.escape(config.APP_NAME)}</a></div>', status)
 
 
 @app.exception_handler(NotAuthenticated)

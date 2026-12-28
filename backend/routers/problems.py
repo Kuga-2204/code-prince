@@ -60,7 +60,8 @@ def dashboard(request: Request, user: User = Depends(current_user), db: Session 
                         .order_by(Submission.created_at.desc(), Submission.id.desc()).limit(8))
     return render(request, "Dashboard", {"courses": courses, "recent": [
         {"id": s.id, "problem_id": s.problem_id, "language_id": s.language_id, "status": s.status,
-         "created_at": s.created_at, "problem": {"id": s.problem_id, "name": name}} for s, name in recent]})
+         "created_at": s.created_at, "solved": s.problem_id in solved,
+         "problem": {"id": s.problem_id, "name": name}} for s, name in recent]})
 
 
 @router.get("/progress", name="progress")

@@ -3,49 +3,27 @@ import { computed } from 'vue';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import { route } from '@/route';
 
-const props = defineProps({
-    status: {
-        type: String,
-    },
-});
+const props = defineProps({ status: String });
 
 const form = useForm({});
-
-const submit = () => {
-    form.post(route('verification.send'));
-};
-
+const submit = () => form.post(route('verification.send'));
 const verificationLinkSent = computed(() => props.status === 'verification-link-sent');
 </script>
 
 <template>
     <GuestLayout>
-        <Head title="Email Verification" />
+        <Head title="Verify email" />
 
-        <div class="mb-4 text-sm text-muted">
-            Thanks for signing up! Before getting started, could you verify your email address by clicking on the link
-            we just emailed to you? If you didn't receive the email, we will gladly send you another.
-        </div>
+        <h1 class="page-title">Verify your email</h1>
+        <p class="mt-2 text-muted">Open the link we sent to your email address. If it has not arrived, check your spam folder or send it again.</p>
 
-        <div class="mb-4 font-medium text-sm text-ok" v-if="verificationLinkSent">
-            A new verification link has been sent to the email address you provided during registration.
-        </div>
+        <p v-if="verificationLinkSent" role="status" class="mt-5 rounded-lg bg-ok/10 px-3 py-2 text-sm text-ok">A new link is on its way.</p>
 
-        <form @submit.prevent="submit">
-            <div class="mt-4 flex items-center justify-between">
-                <PrimaryButton :class="{ 'opacity-25': form.processing }" :disabled="form.processing">
-                    Resend Verification Email
-                </PrimaryButton>
-
-                <Link
-                    :href="route('logout')"
-                    method="post"
-                    as="button"
-                    class="underline text-sm text-muted hover:text-fg rounded-md focus:outline-none focus:ring-2   "
-                    >Log Out</Link
-                >
-            </div>
+        <form class="mt-8 flex items-center gap-3" @submit.prevent="submit">
+            <PrimaryButton :disabled="form.processing">Send it again</PrimaryButton>
+            <Link :href="route('logout')" method="post" as="button" type="button" class="btn-ghost">Log out</Link>
         </form>
     </GuestLayout>
 </template>

@@ -5,6 +5,7 @@ import axios from 'axios';
 import { route } from '@/route';
 import Modal from './Modal.vue';
 import Icon from './Icon.vue';
+import { ask } from '@/Composables/useConfirm';
 
 const props = defineProps({ show: Boolean, faculty: Object, courses: Array });
 const emit = defineEmits(['close']);
@@ -29,34 +30,41 @@ watch(() => [props.show, props.faculty?.id], async ([open]) => {
 
 const done = { preserveScroll: true, onSuccess: () => emit('close') };
 const save = () => props.faculty ? form.put(route('admin.faculty.update', props.faculty.id), done) : form.post(route('admin.faculty.store'), done);
-const reset = () => confirm(`Email ${props.faculty.name} a new temporary password?`) && router.post(route('admin.accounts.reset', props.faculty.id), {}, { preserveScroll: true, onSuccess: () => emit('close') });
-const remove = () => confirm(`Remove ${props.faculty.name}? Their login and course assignments are deleted.`) && router.delete(route('admin.faculty.destroy', props.faculty.id), { preserveScroll: true, onSuccess: () => emit('close') });
+const reset = async () => {
+    if (await ask({ title: `Reset ${props.faculty.name}'s password?`, text: 'A new temporary password is emailed to them.', action: 'Reset password' }))
+        router.post(route('admin.accounts.reset', props.faculty.id), {}, done);
+};
+const remove = async () => {
+    if (await ask({ title: `Delete ${props.faculty.name}?`, text: 'Their login and course assignments are deleted. This cannot be undone.', action: 'Delete faculty', danger: true }))
+        router.delete(route('admin.faculty.destroy', props.faculty.id), done);
+};
 </script>
 
 <template>
     <Modal :show="show" max-width="2xl" @close="emit('close')">
         <form class="p-6" @submit.prevent="save">
-            <h2 class="text-lg font-semibold">{{ faculty ? 'Edit faculty' : 'Add faculty' }}</h2>
-            <p v-if="!faculty" class="mt-1 text-xs text-muted">A temporary password is generated and emailed to the faculty member.</p>
+            <h2 class="section-title">{{ faculty ? 'Edit faculty' : 'Add faculty' }}</h2>
+            <p v-if="!faculty" class="mt-1 text-sm text-muted">A temporary password is generated and emailed to the faculty member.</p>
             <div v-if="loading" class="py-10 text-center text-muted"><Icon name="loader" class="mx-auto animate-spin" :size="20" /></div>
-            <div v-else class="mt-5 grid gap-3 sm:grid-cols-2">
-                <div><label class="label">Faculty Id *</label><input v-model="form.faculty_id" class="input font-mono" required /><p v-if="form.errors.faculty_id" class="field-error">{{ form.errors.faculty_id }}</p></div>
-                <div><label class="label">Name *</label><input v-model="form.name" class="input" required /></div>
-                <div class="sm:col-span-2"><label class="label">Gmail / college email *</label><input v-model="form.email" type="email" class="input" required /><p v-if="form.errors.email" class="field-error">{{ form.errors.email }}</p></div>
-                <div><label class="label">Mobile</label><input v-model="form.phone" class="input" /></div>
-                <div><label class="label">Dept</label><input v-model="form.dept" class="input" /></div>
+            <div v-else class="mt-5 grid gap-4 sm:grid-cols-2">
+                <div><label class="label" for="f-faculty_id">Faculty ID</label><input id="f-faculty_id" v-model="form.faculty_id" class="input font-mono" required /><p v-if="form.errors.faculty_id" class="field-error">{{ form.errors.faculty_id }}</p></div>
+                <div><label class="label" for="f-name">Name</label><input id="f-name" v-model="form.name" class="input" required /></div>
+                <div class="sm:col-span-2"><label class="label" for="f-email">Email</label><input id="f-email" v-model="form.email" type="email" class="input" required /><p v-if="form.errors.email" class="field-error">{{ form.errors.email }}</p></div>
+                <div><label class="label" for="f-phone">Mobile <span class="font-normal text-faint">(optional)</span></label><input id="f-phone" v-model="form.phone" class="input" /></div>
+                <div><label class="label" for="f-dept">Dept <span class="font-normal text-faint">(optional)</span></label><input id="f-dept" v-model="form.dept" class="input" /></div>
 
                 <div class="sm:col-span-2">
-                    <div class="mb-1.5 flex items-center justify-between">
-                        <label class="label !mb-0">Courses handled (course + dept / year / section; leave blank for all)</label>
+                    <div class="mb-1 flex items-center justify-between">
+                        <label class="label !mb-0">Courses taught</label>
                         <button type="button" class="btn-ghost btn-sm" @click="form.assignments.push(blankRow())"><Icon name="plus" :size="13" /> Add</button>
                     </div>
-                    <div v-for="(a, i) in form.assignments" :key="i" class="mb-2 grid grid-cols-[1.4fr_1fr_.7fr_.7fr_auto] gap-2">
-                        <select v-model="a.course_id" class="input"><option v-for="c in courses" :key="c.id" :value="c.id">{{ c.code }}</option></select>
-                        <input v-model="a.dept" class="input" placeholder="Dept" />
-                        <input v-model="a.year" type="number" min="1" max="10" class="input" placeholder="Year" />
-                        <input v-model="a.section" class="input" placeholder="Sec" />
-                        <button type="button" class="btn-ghost btn-sm" @click="form.assignments.splice(i, 1)"><Icon name="x" :size="14" /></button>
+                    <p class="mb-2 text-xs text-muted">Leave department, year or section empty to include everyone in the course.</p>
+                    <div v-for="(a, i) in form.assignments" :key="i" class="mb-2 grid grid-cols-[1fr_1fr_auto] gap-2 sm:grid-cols-[1.4fr_1fr_.7fr_.7fr_auto]">
+                        <select v-model="a.course_id" aria-label="Course" class="input"><option v-for="c in courses" :key="c.id" :value="c.id">{{ c.code }}</option></select>
+                        <input v-model="a.dept" class="input" aria-label="Department" placeholder="Dept" />
+                        <input v-model="a.year" type="number" min="1" max="10" class="input" aria-label="Year" placeholder="Year" />
+                        <input v-model="a.section" class="input" aria-label="Section" placeholder="Section" />
+                        <button type="button" class="btn-ghost btn-icon" aria-label="Remove this course" @click="form.assignments.splice(i, 1)"><Icon name="x" :size="14" /></button>
                     </div>
                     <p v-if="!courses.length" class="text-xs text-medium">Create a course first, then assign it here.</p>
                 </div>
