@@ -1,7 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import Icon from '@/Components/Icon.vue';
-import PassMark from './PassMark.vue';
 import ProgressBar from '@/Components/ProgressBar.vue';
 import { statusMeta, isPending } from '@/Composables/submission';
 
@@ -27,8 +26,8 @@ const meta = computed(() => (props.submission ? statusMeta(props.submission.stat
             <pre class="whitespace-pre-wrap break-words font-mono text-[13px] text-danger/90">{{ run.error }}</pre>
         </div>
         <template v-else>
-            <p class="mb-3 flex flex-wrap items-center gap-x-2 text-lg font-semibold" :class="heading === 'Some cases failed' ? 'text-danger' : 'text-ok'">
-                <PassMark v-if="heading === 'All sample cases passed'" class="!h-6 !w-6" /> {{ heading }}
+            <p class="mb-3 text-lg font-semibold" :class="heading === 'Some cases failed' ? 'text-danger' : 'text-ok'">
+                {{ heading }}
                 <span v-if="cases.some((c) => c.time)" class="ml-2 text-sm font-normal text-muted">
                     {{ Math.max(...cases.map((c) => c.time || 0)) }} ms
                 </span>
@@ -64,14 +63,14 @@ const meta = computed(() => (props.submission ? statusMeta(props.submission.stat
             </div>
         </div>
         <template v-else>
-            <div class="enter flex flex-wrap items-center gap-x-4 gap-y-1">
-                <p class="flex items-center gap-2.5 text-2xl font-semibold" :class="meta.cls"><PassMark v-if="submission.status === 'right'" />{{ meta.label }}</p>
+            <div class="enter flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                <p class="text-2xl font-semibold" :class="meta.cls">{{ meta.label }}</p>
                 <p class="text-sm text-muted">
                     <template v-if="submission.total_count">{{ submission.passed_count }} of {{ submission.total_count }} test cases passed<template v-if="submission.runtime_ms != null">, </template></template>
                     <template v-if="submission.runtime_ms != null">{{ submission.runtime_ms }} ms</template>
                 </p>
             </div>
-            <ProgressBar v-if="submission.total_count" data-cells class="mt-3 max-w-md" verdict :value="submission.passed_count" :max="submission.total_count" :cells="40"
+            <ProgressBar v-if="submission.total_count" class="mt-3 max-w-md" verdict :value="submission.passed_count" :max="submission.total_count" :cells="40"
                 :color="submission.status === 'right' ? 'bg-ok' : 'bg-fg/60'" />
 
             <div v-if="submission.error" class="mt-3 rounded-lg bg-danger/10 p-3">
