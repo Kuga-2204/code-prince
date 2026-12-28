@@ -28,6 +28,9 @@
     --danger: 190 32 46;
     --danger-fill: 190 32 46;
     --info: 26 66 190;
+    /* campus scene, daytime */
+    --sky: linear-gradient(#7fc4f5, #e4f3fd); --sky-ink: #12203f; --scene-day: inline; --scene-night: none; --scene-cloud-near: 0.95; --scene-cloud-far: 0.7;
+    --scene-trees: #7dbb83; --scene-corridor: #a9b9ce; --scene-lit-edge: #ffffff; --scene-wall-dim: #e2e8f1; --scene-wall-a: #fbfcfe; --scene-shade: #c2ccdb; --scene-glass-deep: #56779f; --scene-pillar: #e9d27c; --scene-glass: #4d74a5; --scene-tower: #ffffff; --scene-ground: #8cc476; --scene-hedge: #3f9152; --scene-drive: #d3d8e1; --scene-road: #6a7384; --scene-dash: #f4f6fa; --scene-roof: #a8958c; --scene-canopy: #ffffff; --scene-lintel: #6fa3cb; --scene-bus-window: #c4e4f8; --scene-door: #b5daf3; --scene-kerb: #2b303b; --scene-trunk: #8a6a4c; --scene-frond: #2f8a4a; --scene-cloud: #ffffff;
     color-scheme: light;
 }
 .dark {
@@ -51,6 +54,9 @@
     --ok: 98 212 140;
     --danger: 255 137 137;
     --info: 146 176 255;
+    /* campus scene, evening */
+    --sky: linear-gradient(#102a80, #2a55c4); --sky-ink: #ffffff; --scene-day: none; --scene-night: inline; --scene-cloud-near: 0.38; --scene-cloud-far: 0.28;
+    --scene-trees: #0c2370; --scene-corridor: #16307f; --scene-lit-edge: #e6ecfd; --scene-wall-dim: #b4c3f0; --scene-wall-a: #c3d0f6; --scene-shade: #93a7e3; --scene-glass-deep: #0e2468; --scene-pillar: #8fa3e0; --scene-glass: #17307f; --scene-tower: #dfe6fc; --scene-ground: #0b1e60; --scene-hedge: #123a63; --scene-drive: #1a3a96; --scene-road: #071649; --scene-dash: #3a56b4; --scene-roof: #6f84c9; --scene-canopy: #eef2ff; --scene-lintel: #c99f00; --scene-bus-window: #fff8d2; --scene-door: #ffd91a; --scene-kerb: #07143f; --scene-trunk: #07143f; --scene-frond: #07143f; --scene-cloud: #6f94ee;
     color-scheme: dark;
 }
 
@@ -60,13 +66,16 @@
     h1, h2, h3 { text-wrap: balance; }
     ::selection { background: rgb(var(--sun) / 0.45); }
     :focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
-    .on-chrome :focus-visible { outline-color: rgb(var(--sun)); }
+    .dark .sky :focus-visible, .on-chrome :focus-visible { outline-color: rgb(var(--sun)); }
     * { scrollbar-width: thin; scrollbar-color: rgb(var(--bg-layer3)) transparent; }
     dialog { color: inherit; }
     input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; accent-color: rgb(var(--brand-fill)); }
 }
 
 @layer components {
+    /* Behind the campus scene: morning in the light theme, night in the dark one */
+    .sky { background: var(--sky); color: var(--sky-ink); }
+
     /* Form panels and dialogs. Lists and tables use .sheet instead. */
     .card { @apply rounded-xl border border-line bg-layer1; }
 

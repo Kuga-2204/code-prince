@@ -21,26 +21,21 @@ const year = Object.fromEntries(Array.from({ length: 365 }, (_, i) => {
 <template>
     <Head title="Programming practice" />
     <div>
-        <div class="on-chrome relative flex flex-col overflow-hidden bg-gradient-to-b lg:h-[max(100svh,44rem)] from-[#102a80] to-[#2a55c4] text-white">
+        <div class="sky hero relative flex flex-col overflow-hidden">
             <header class="mx-auto flex w-full max-w-6xl items-center justify-between px-5 pt-5 sm:px-6">
                 <ApplicationLogo />
-                <div class="flex items-center gap-2">
-                    <ThemeToggle />
-                    <Link :href="user ? route('dashboard') : route('login')" class="btn border border-white/40 text-white hover:border-white">{{ user ? 'Open my courses' : 'Log in' }}</Link>
-                </div>
+                <ThemeToggle class="-mr-2.5" />
             </header>
 
-            <section class="hero-copy enter relative z-10 mx-auto w-full max-w-6xl px-5 pb-10 pt-12 sm:px-6 sm:pt-8">
-                <h1 class="max-w-[24ch] text-[2.75rem] font-semibold leading-[1.02] tracking-[-0.02em] sm:text-6xl lg:text-[5rem]">The programming lab that stays open after class</h1>
-                <p class="mt-5 max-w-[34rem] text-lg leading-relaxed text-white/85">
-                    Solve the problems your faculty set, in Python, Java, C++, C or JavaScript. Each submission runs against hidden test cases, and you see the result as soon as it is judged.
-                </p>
-                <Link :href="user ? route('dashboard') : route('login')" class="btn-sun mt-8 !min-h-12 !px-6 !text-base">{{ user ? 'Open my courses' : 'Log in with your college account' }}</Link>
+            <section class="hero-copy enter relative z-10 mx-auto w-full max-w-6xl px-5 text-center sm:px-6">
+                <h1>The lab is always open</h1>
+                <p>Solve your course problems and see your results straight away.</p>
+                <Link :href="user ? route('dashboard') : route('login')" class="btn-primary dark:bg-sun dark:text-[#161a2e] dark:hover:bg-sun dark:hover:brightness-95 cta">{{ user ? 'Open my courses' : 'Log in to start' }}</Link>
             </section>
-            <CampusScene class="scene h-56 sm:h-[24rem] lg:absolute lg:inset-x-0 lg:bottom-0 lg:h-auto" />
+            <CampusScene class="scene" />
         </div>
 
-        <section class="on-chrome overflow-hidden bg-[#071649] text-white">
+        <section class="on-chrome overflow-hidden bg-[#102a80] text-white dark:bg-[#071649]">
             <div class="mx-auto max-w-6xl px-4 pb-20 pt-14 sm:px-6 sm:pb-28 sm:pt-20">
                 <div v-inview class="enter">
                     <h2 class="max-w-[20ch] text-4xl font-semibold leading-[1.05] tracking-[-0.015em] sm:text-5xl">Read the problem, write the program, find out if it works</h2>
@@ -71,6 +66,17 @@ const year = Object.fromEntries(Array.from({ length: 365 }, (_, i) => {
 </template>
 
 <style scoped>
+.hero { height: max(100svh, 34rem); }
+.hero-copy { padding-top: clamp(1.25rem, 5svh, 4rem); padding-bottom: clamp(1.25rem, 4svh, 3rem); }
+.hero-copy h1 { font-weight: 600; font-size: clamp(2.6rem, 5.2vw, 4.75rem); line-height: 1.04; letter-spacing: -0.02em; }
+.hero-copy p { margin: 0.7rem auto 0; max-width: 40rem; text-wrap: balance; font-size: 1.125rem; line-height: 1.5; opacity: 0.85; }
+.cta { margin-top: 1.4rem; min-height: 3rem; padding-inline: 1.75rem; font-size: 1rem; }
+.scene { flex: 1 1 0; min-height: 0; }
+@media (max-width: 639px) {
+    .hero { height: min(max(100svh, 34rem), 46rem); }
+    .scene { width: 200%; margin-left: -50%; }      /* closer in, so the building is not a thin strip */
+}
+
 /* Scrolling away: the words lift off faster than the building, which settles behind them */
 @supports (animation-timeline: scroll()) {
     @media (prefers-reduced-motion: no-preference) {
