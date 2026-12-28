@@ -60,7 +60,7 @@ const detail = (r) => [r.reg_no, [r.dept, `${r.year ?? ''}${r.section ?? ''}`].f
                             <thead><tr><th class="th">Student</th><th class="th">Problem</th><th class="th">Result</th><th class="th text-right">When</th></tr></thead>
                             <tbody>
                                 <tr v-for="s in recent" :key="s.id" class="ruled">
-                                    <td class="td cell-main font-medium">{{ s.user?.name }}</td>
+                                    <td class="td cell-main whitespace-nowrap font-medium">{{ s.user?.name }}</td>
                                     <td class="td text-muted">{{ s.problem?.name }}</td>
                                     <td class="td text-sm" :class="statusMeta(s.status).cls">{{ statusMeta(s.status).label }}</td>
                                     <td class="td whitespace-nowrap text-right text-sm text-faint">{{ timeAgo(s.created_at) }}</td>

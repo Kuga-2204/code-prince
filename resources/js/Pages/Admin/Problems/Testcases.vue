@@ -84,8 +84,8 @@ const preview = (s) => (s.length > 60 ? s.slice(0, 60).replace(/\n/g, ' ⏎ ') +
                         <template v-for="(t, i) in testcases.data" :key="t.id">
                             <tr class="ruled cursor-pointer hover:bg-layer2/60" @click="expanded = expanded === t.id ? null : t.id">
                                 <td class="td hidden text-faint sm:table-cell">{{ (testcases.from ?? 1) + i }}</td>
-                                <td class="td break-all font-mono text-[13px]">{{ preview(t.testcase) }}</td>
-                                <td class="td break-all font-mono text-[13px] text-muted">{{ preview(t.expected_output) }}</td>
+                                <td class="td break-words font-mono max-sm:break-all text-[13px]">{{ preview(t.testcase) }}</td>
+                                <td class="td break-words font-mono max-sm:break-all text-[13px] text-muted">{{ preview(t.expected_output) }}</td>
                                 <td class="td"><span class="text-sm" :class="t.is_trivial ? 'text-info' : 'text-muted'">{{ t.is_trivial ? 'Sample' : 'Hidden' }}</span></td>
                                 <td class="td"><button type="button" class="btn-ghost btn-icon hover:!text-danger" aria-label="Delete test case" @click.stop="remove(t)"><Icon name="trash" :size="16" /></button></td>
                             </tr>
