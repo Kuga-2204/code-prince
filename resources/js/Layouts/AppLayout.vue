@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { route } from '@/route';
+import { useMarker } from '@/Composables/motion';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import BottomNav from '@/Components/BottomNav.vue';
 import ConfirmDialog from '@/Components/ConfirmDialog.vue';
@@ -33,6 +34,7 @@ const links = computed(() => {
         { label: 'Progress', href: route('progress'), active: 'progress', icon: 'chart' },
     ];
 });
+const nav = useMarker('main');
 const isActive = (patterns) => [].concat(patterns).some((p) => route().current(p));
 const tabs = computed(() => (props.full || links.value.length < 2 ? [] : links.value.map((l) => ({ ...l, current: isActive(l.active) }))));
 
@@ -53,10 +55,11 @@ onBeforeUnmount(() => vv?.removeEventListener('resize', fit));
         <header class="on-chrome sticky top-0 z-40 shrink-0 bg-chrome text-white">
             <div class="flex items-center gap-x-8 px-4 sm:px-6" :class="!full && 'mx-auto max-w-6xl'">
                 <Link :href="route('dashboard')" class="py-2 sm:py-2.5"><ApplicationLogo /></Link>
-                <nav class="hidden self-stretch sm:flex" aria-label="Main">
+                <nav ref="nav" class="relative hidden self-stretch sm:flex" aria-label="Main">
+                    <span data-marker class="pointer-events-none absolute bottom-0 h-[3px] bg-sun" aria-hidden="true"></span>
                     <Link v-for="l in links" :key="l.label" :href="l.href" :aria-current="isActive(l.active) ? 'page' : undefined"
-                        class="flex items-center whitespace-nowrap border-y-[3px] border-transparent px-3 py-1.5 text-base font-medium transition-colors"
-                        :class="isActive(l.active) ? '!border-b-sun text-white' : 'text-white/75 hover:text-white'">
+                        class="flex items-center whitespace-nowrap px-3 py-1.5 text-base font-medium transition-colors"
+                        :class="isActive(l.active) ? 'text-white' : 'text-white/75 hover:text-white'">
                         {{ l.label }}
                     </Link>
                 </nav>
@@ -86,7 +89,7 @@ onBeforeUnmount(() => vv?.removeEventListener('resize', fit));
             </div>
         </header>
 
-        <main :class="full ? 'min-h-0 flex-1' : 'mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 sm:pb-20 sm:pt-10'">
+        <main :class="full ? 'min-h-0 flex-1' : 'enter mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 sm:pb-20 sm:pt-10'">
             <slot />
         </main>
         <BottomNav v-if="tabs.length" :links="tabs" class="sm:hidden" />

@@ -81,7 +81,8 @@
     .section-title { @apply text-xl font-semibold leading-snug; }
 
     .btn { @apply inline-flex min-h-10 select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-1.5 text-sm font-medium transition-colors
-        disabled:cursor-not-allowed disabled:opacity-50; }
+        disabled:cursor-not-allowed disabled:opacity-50; transition-property: color, background-color, border-color, transform, filter; }
+    .btn:active:not(:disabled) { transform: scale(0.965); }
     .btn-primary { @apply btn bg-brand-fill text-white hover:bg-brand-hover; }
     .btn-secondary { @apply btn border border-line bg-layer1 text-fg hover:border-faint hover:bg-layer2; }
     .btn-ghost { @apply btn text-muted hover:bg-layer2 hover:text-fg; }
@@ -113,6 +114,7 @@
     /* Tabs inside a panel header */
     .tab { @apply relative inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium text-muted transition-colors hover:text-fg; }
     .tab-on { @apply text-fg after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-brand; }
+    .tab-on::after { animation: widen 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
     .io { @apply whitespace-pre-wrap break-words rounded-lg bg-layer2 px-3 py-2 font-mono text-[13px] leading-6; }
 }
@@ -143,12 +145,36 @@
 .ace_editor .ace_comment { color: rgb(var(--fg-faint)) !important; font-style: italic; }
 .ace_editor .ace_identifier, .ace_editor .ace_paren, .ace_editor .ace_operator { color: inherit !important; }
 
+/* ---------- Motion ----------
+   One easing, short distances. Everything ends in its normal state, and `hold` (see v-inview)
+   pauses animations on their first frame until the element is scrolled into view. */
+:root { --ease: cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes rise-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes widen { from { transform: scaleX(0); } }
+@keyframes lit { 0% { transform: scaleY(0.4); background: rgb(var(--bg-layer3)); } 40% { transform: scaleY(1.7); background: rgb(var(--sun)); } }
+@keyframes waiting { 50% { background: rgb(var(--brand) / 0.45); } }
+@keyframes appear { from { opacity: 0; transform: scale(0.3); } }
+.hold, .hold * { animation-play-state: paused !important; }
+
+.enter > * { animation: rise-in 0.5s var(--ease) backwards; }
+.enter > :nth-child(2) { animation-delay: 0.05s; }
+.enter > :nth-child(3) { animation-delay: 0.1s; }
+.enter > :nth-child(n + 4) { animation-delay: 0.15s; }
+.grow { transform-origin: left; animation: widen 0.7s var(--ease) backwards; }
+.cell-lit { animation: lit 0.5s var(--ease) backwards; }
+.cell-wait { animation: waiting 1s ease-in-out infinite; }
+
+/* Switching theme opens the new one as a circle from the button (see useTheme) */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
 /* Dialogs */
 dialog.modal { @apply m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-xl border border-line bg-layer1 p-0 text-fg shadow-pop; }
 dialog.modal::backdrop { background: rgb(8 12 32 / 0.55); }
 @media (prefers-reduced-motion: no-preference) {
-    dialog.modal[open] { animation: rise 0.18s ease-out; }
+    dialog.modal[open] { animation: rise 0.26s var(--ease); }
+    dialog.modal[open]::backdrop { animation: dim 0.25s ease-out; }
     @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+    @keyframes dim { from { opacity: 0; } }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
@@ -168,7 +194,9 @@ dialog.modal::backdrop { background: rgb(8 12 32 / 0.55); }
 }
 @media (max-width: 639px) {
     /* Dialogs become sheets that rise from the bottom edge, within thumb reach */
-    dialog.modal { @apply mb-0 w-full max-w-none rounded-b-none border-x-0 border-b-0; max-width: none !important; max-height: 92dvh; padding-bottom: env(safe-area-inset-bottom); }
+    dialog.modal.modal { @apply mb-0 w-full max-w-none rounded-b-none border-x-0 border-b-0; max-width: none !important; max-height: 92dvh; padding-bottom: env(safe-area-inset-bottom); }
+    dialog.modal.modal[open] { animation-name: sheet; animation-duration: 0.36s; }
+    @keyframes sheet { from { transform: translateY(100%); } }
 
     /* A table row becomes a small record: .cell-main on its own line, labelled values under it, .cell-act at the right */
     .sheet.stack { overflow-x: visible; }

@@ -6,6 +6,7 @@ import '../css/app.css';
 
 import { createApp, h } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';
+import { inview } from './Composables/motion';
 import { RouteHelper, route } from './route';
 
 window.route = route; // some components call route() in <script> without importing it
@@ -20,6 +21,7 @@ createInertiaApp({
         return createApp({ render: () => h(App, props) })
             .use(plugin)
             .use(RouteHelper)
+            .directive('inview', inview)
             .mount(el);
     },
     progress: {

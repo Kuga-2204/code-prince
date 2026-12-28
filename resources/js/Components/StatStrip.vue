@@ -1,5 +1,6 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
+import CountUp from './CountUp.vue';
 
 // items: [{ label, value, note?, href?, cls? }]
 defineProps({ items: Array });
@@ -12,7 +13,7 @@ defineProps({ items: Array });
                 <Link v-if="s.href" :href="s.href" class="link">{{ s.label }}</Link>
                 <template v-else>{{ s.label }}</template>
             </dt>
-            <dd class="text-3xl sm:text-4xl font-semibold leading-none" :class="s.cls">{{ s.value }}<span v-if="s.note" class="ml-1.5 text-lg font-normal leading-none text-faint">{{ s.note }}</span></dd>
+            <dd class="text-3xl sm:text-4xl font-semibold leading-none" :class="s.cls"><CountUp :value="s.value" /><span v-if="s.note" class="ml-1.5 text-lg font-normal leading-none text-faint">{{ s.note }}</span></dd>
         </div>
     </dl>
 </template>

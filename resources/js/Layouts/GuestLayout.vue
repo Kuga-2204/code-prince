@@ -17,7 +17,7 @@ import ThemeToggle from '@/Components/ThemeToggle.vue';
 
         <section class="relative flex flex-1 items-start justify-center px-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-8 sm:px-10 lg:items-center">
             <div class="absolute right-3 top-3"><ThemeToggle /></div>
-            <div class="w-full max-w-sm"><slot /></div>
+            <div class="enter w-full max-w-sm"><slot /></div>
         </section>
     </div>
 </template>

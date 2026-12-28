@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { route } from '@/route';
+import { useMarker } from '@/Composables/motion';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import BottomNav from '@/Components/BottomNav.vue';
 import ConfirmDialog from '@/Components/ConfirmDialog.vue';
@@ -18,6 +19,7 @@ const nav = [
     { label: 'Courses', icon: 'book', href: route('admin.courses.index'), active: 'admin.courses.*' },
     { label: 'Problems', icon: 'code', href: route('admin.problems.index'), active: 'admin.problems.*' },
 ];
+const side = useMarker('admin', 'y');
 const isActive = (p) => route().current(p);
 </script>
 
@@ -32,10 +34,11 @@ const isActive = (p) => route().current(p);
                     <Link :href="route('logout')" method="post" as="button" class="min-h-11 pl-3 text-sm font-medium text-white/85">Log out</Link>
                 </div>
             </div>
-            <nav class="hidden md:block md:flex-1" aria-label="Admin">
+            <nav ref="side" class="relative hidden md:block md:flex-1" aria-label="Admin">
+                <span data-marker class="pointer-events-none absolute inset-x-0 border-l-[3px] border-sun bg-chrome-deep" aria-hidden="true"></span>
                 <Link v-for="n in nav" :key="n.label" :href="n.href" :aria-current="isActive(n.active) ? 'page' : undefined"
-                    class="block border-l-[3px] border-transparent px-[1.05rem] py-2 text-base font-medium transition-colors"
-                    :class="isActive(n.active) ? '!border-sun bg-chrome-deep text-white' : 'text-white/75 hover:text-white'">
+                    class="relative block px-5 py-2 text-base font-medium transition-colors"
+                    :class="isActive(n.active) ? 'text-white' : 'text-white/75 hover:text-white'">
                     {{ n.label }}
                 </Link>
             </nav>
@@ -59,7 +62,7 @@ const isActive = (p) => route().current(p);
                     <div class="flex shrink-0 items-center gap-2"><slot name="actions" /></div>
                 </div>
             </header>
-            <main class="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-8 md:pb-20 md:pt-8"><slot /></main>
+            <main class="enter mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-8 md:pb-20 md:pt-8"><slot /></main>
         </div>
         <BottomNav :links="nav.map((n) => ({ ...n, current: isActive(n.active) }))" class="md:hidden" />
         <Flash />

@@ -44,7 +44,7 @@ onMounted(() => { scroller.value.scrollLeft = scroller.value.scrollWidth; });   
 </script>
 
 <template>
-    <div>
+    <div v-inview>
         <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2 text-sm text-muted">
             <span>{{ plural(total, 'submission') }} on {{ plural(days, 'day') }} in the last year</span>
             <span class="flex items-center gap-1 text-xs">Fewer <i v-for="c in cls" :key="c" class="h-3 w-3 rounded-[2px]" :class="c"></i> More</span>
@@ -55,10 +55,14 @@ onMounted(() => { scroller.value.scrollLeft = scroller.value.scrollWidth; });   
             </div>
             <div class="grid gap-[3px]" :style="cols">
                 <div v-for="(w, i) in weeks" :key="i" class="grid gap-[3px]">
-                    <i v-for="(c, j) in w" :key="j" class="aspect-square rounded-[2px]" :class="c && cls[level(c)]" :title="c?.title" @click="c && (picked = c.title)"></i>
+                    <i v-for="(c, j) in w" :key="j" class="day aspect-square rounded-[2px]" :class="c && cls[level(c)]" :style="{ animationDelay: `${i * 11 + j * 18}ms` }" :title="c?.title" @click="c && (picked = c.title)"></i>
                 </div>
             </div>
         </div>
         <p v-if="picked" class="mt-2 text-sm text-muted" role="status">{{ picked }}</p>
     </div>
 </template>
+
+<style scoped>
+.day { animation: appear 0.4s var(--ease) backwards; }
+</style>

@@ -56,21 +56,21 @@ const meta = computed(() => (props.submission ? statusMeta(props.submission.stat
     <!-- Full submission -->
     <div v-else-if="kind === 'submit' && submission">
         <div v-if="isPending(submission.status)" class="flex items-center gap-3 py-6 text-info">
-            <Icon name="loader" :size="20" class="animate-spin" />
-            <div>
-                <p class="font-semibold">{{ meta.label }}</p>
+            <div class="w-full max-w-md">
+                <div class="mb-4 flex gap-[3px]"><i v-for="n in 8" :key="n" class="cell-wait h-2 flex-1 rounded-[1px] bg-layer3" :style="{ animationDelay: `${n * 90}ms` }"></i></div>
+                <p class="text-xl font-semibold">{{ meta.label }}</p>
                 <p class="text-sm text-muted">Running your code against the hidden test cases.</p>
             </div>
         </div>
         <template v-else>
-            <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <div class="enter flex flex-wrap items-baseline gap-x-4 gap-y-1">
                 <p class="text-2xl font-semibold" :class="meta.cls">{{ meta.label }}</p>
                 <p class="text-sm text-muted">
                     <template v-if="submission.total_count">{{ submission.passed_count }} of {{ submission.total_count }} test cases passed<template v-if="submission.runtime_ms != null">, </template></template>
                     <template v-if="submission.runtime_ms != null">{{ submission.runtime_ms }} ms</template>
                 </p>
             </div>
-            <ProgressBar v-if="submission.total_count" class="mt-3 max-w-md" :value="submission.passed_count" :max="submission.total_count" :cells="40"
+            <ProgressBar v-if="submission.total_count" class="mt-3 max-w-md" verdict :value="submission.passed_count" :max="submission.total_count" :cells="40"
                 :color="submission.status === 'right' ? 'bg-ok' : 'bg-fg/60'" />
 
             <div v-if="submission.error" class="mt-3 rounded-lg bg-danger/10 p-3">

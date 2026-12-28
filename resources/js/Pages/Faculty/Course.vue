@@ -51,10 +51,10 @@ const stats = computed(() => [
                 <h2 class="section-title">How much of the course is solved</h2>
                 <p class="mt-0.5 text-sm text-muted">100% means every student in this view has solved every problem.</p>
                 <p v-if="!bars.length" class="mt-4 text-muted">No problems are published in this course yet.</p>
-                <div v-else class="mt-5 space-y-4">
+                <div v-else v-inview class="mt-5 space-y-4">
                     <div v-for="b in bars" :key="b.label" class="grid grid-cols-[8.5rem_1fr_3rem] items-center gap-3">
                         <span><span class="font-medium">{{ b.label }}</span> <span class="text-sm text-faint">{{ b.problems }} {{ b.problems === 1 ? 'problem' : 'problems' }}</span></span>
-                        <span class="h-3 rounded-[2px] bg-layer3"><span class="block h-full rounded-[2px]" :class="b.color" :style="{ width: b.pct + '%' }"></span></span>
+                        <span class="h-3 rounded-[2px] bg-layer3"><span class="grow block h-full rounded-[2px]" :class="b.color" :style="{ width: b.pct + '%' }"></span></span>
                         <span class="text-right font-semibold tabular-nums">{{ b.pct }}%</span>
                     </div>
                 </div>

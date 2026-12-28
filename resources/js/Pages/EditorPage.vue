@@ -232,9 +232,9 @@ onBeforeUnmount(() => { mq.removeEventListener('change', onMq); clearTimeout(pol
                                     <div v-for="(h, i) in problem.hints" :key="h.id ?? i" class="border-b border-line">
                                         <button type="button" class="flex w-full items-center justify-between py-3 text-left font-medium hover:text-brand" :aria-expanded="!!openHints[i]" @click="openHints[i] = !openHints[i]">
                                             Hint {{ i + 1 }}
-                                            <Icon name="chevron-down" :size="16" class="text-faint transition" :class="openHints[i] && 'rotate-180'" />
+                                            <Icon name="chevron-down" :size="16" class="text-faint transition-transform duration-300" :class="openHints[i] && 'rotate-180'" />
                                         </button>
-                                        <p v-if="openHints[i]" class="pb-4 text-muted">{{ h.brief }}</p>
+                                        <div class="grid transition-[grid-template-rows] duration-300" :class="openHints[i] ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'" :inert="!openHints[i]"><p class="overflow-hidden text-muted"><span class="block pb-4">{{ h.brief }}</span></p></div>
                                     </div>
                                 </div>
                             </template>

@@ -6,7 +6,7 @@
  */
 // Fixed "random" pattern, so the same rooms are lit on every visit.
 const lit = (n) => (n * 7919 + 13) % 11 < 4;
-const delay = (n) => ({ animationDelay: `${((n * 37) % 23) * 70}ms` });
+const delay = (n) => ({ animationDelay: `${500 + ((n * 37) % 23) * 90}ms` });
 
 const FLOORS = [176, 234, 292, 350];
 const rooms = [];
@@ -19,6 +19,7 @@ for (const x0 of [452, 912]) {
     for (const y of FLOORS) for (const dx of [0, 84, 168]) flats.push({ x: x0 + dx, y: y + 4, n: n++ });
 }
 const palms = [[330, 1], [392, 0.72], [1262, 1.06], [1338, 0.7], [-60, 0.9], [1660, 0.92]];
+const STARS = [[1000, -60, 1.6], [1100, -210, 1.6], [1240, -120, 2.2], [1370, -30, 1.6], [1480, -180, 2], [1570, -80, 1.6], [900, -300, 1.6], [1180, -330, 2], [1430, -290, 1.6]];
 const FRONDS = ['M0 0C-14-26-44-34-70-14-46-20-22-12 0 0', 'M0 0C14-26 44-34 70-14 46-20 22-12 0 0', 'M0 0C-30-10-58 4-66 34-50 12-24 2 0 0',
     'M0 0C30-10 58 4 66 34 50 12 24 2 0 0', 'M0 0C-12-34-34-52-54-50-32-40-14-20 0 0', 'M0 0C12-34 34-52 54-50 32-40 14-20 0 0', 'M0 0C-8 14-22 28-30 50-10 34-2 16 0 0', 'M0 0C8 14 22 28 30 50 10 34 2 16 0 0'];
 </script>
@@ -29,7 +30,13 @@ const FRONDS = ['M0 0C-14-26-44-34-70-14-46-20-22-12 0 0', 'M0 0C14-26 44-34 70-
             <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3d0f6" /><stop offset="1" stop-color="#93a7e3" /></linearGradient>
             <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6ecfd" /><stop offset="1" stop-color="#b4c3f0" /></linearGradient>
             <linearGradient id="spill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd91a" stop-opacity=".5" /><stop offset="1" stop-color="#ffd91a" stop-opacity="0" /></linearGradient>
+            <linearGradient id="beam"><stop offset="0" stop-color="#fff3a6" stop-opacity=".55" /><stop offset="1" stop-color="#fff3a6" stop-opacity="0" /></linearGradient>
         </defs>
+
+        <!-- sky -->
+        <g fill="#fff"><circle v-for="[x, y, r] in STARS" :key="x" :cx="x" :cy="y" :r="r" opacity=".7" /></g>
+        <g class="cloud" fill="#5f86e6" opacity=".38"><path d="M1040 34q8-30 42-28 16-30 54-20 34-18 56 12 40-4 46 36z" /><path d="M250 74q6-24 34-22 14-24 44-16 28-14 44 10 32-4 38 28z" /></g>
+        <g class="cloud slow" fill="#7ea0f2" opacity=".28"><path d="M560 20q6-20 30-18 12-20 38-14 24-12 40 8 28-2 32 24z" /><path d="M1390 88q6-20 30-18 12-20 38-14 24-12 40 8 28-2 32 24z" /></g>
 
         <!-- trees behind -->
         <path d="M-400 400q60-70 130-40 40-60 110-20 70-60 150 0 60-40 110 10l0 90h-500zM1500 360q50-60 120-20 60-60 130-10 80-50 150 30 60-10 100 40v80h-500z" fill="#0c2370" />
@@ -80,6 +87,9 @@ const FRONDS = ['M0 0C-14-26-44-34-70-14-46-20-22-12 0 0', 'M0 0C14-26 44-34 70-
             <path :d="`M${s[0]} 452h${s[1]}`" stroke="#07143f" stroke-width="9" /><path :d="`M${s[0]} 452h${s[1]}`" stroke="#ffd91a" stroke-width="9" stroke-dasharray="26 26" />
         </g>
 
+        <!-- road, and the college bus on its evening run -->
+        <rect x="-400" y="506" width="2400" height="94" fill="#071649" /><path d="M-400 548h2400" stroke="#3a56b4" stroke-width="3" stroke-dasharray="46 34" />
+
         <!-- porch -->
         <rect x="652" y="322" width="296" height="126" fill="#0e2468" />
         <rect x="712" y="342" width="176" height="106" fill="#ffd91a" /><rect x="712" y="342" width="176" height="18" fill="#c99f00" />
@@ -91,12 +101,25 @@ const FRONDS = ['M0 0C-14-26-44-34-70-14-46-20-22-12 0 0', 'M0 0C14-26 44-34 70-
         <g v-for="[x, s] in palms" :key="x" :transform="`translate(${x} ${436 - 168 * s}) scale(${s})`">
             <path d="M-4 0C-8 60-8 120-10 170H8C6 120 6 60 4 0z" fill="#07143f" /><path v-for="d in FRONDS" :key="d" :d="d" fill="#07143f" />
         </g>
+        <g class="bus">
+            <path d="M196 528l210 8v26H196z" fill="url(#beam)" />
+            <rect x="0" y="466" width="200" height="72" rx="9" fill="#ffd91a" /><rect x="0" y="514" width="200" height="7" fill="#102a80" /><path d="M8 466h184" stroke="#fff3a6" stroke-width="3" />
+            <rect v-for="i in 5" :key="i" :x="10 + (i - 1) * 31" y="478" width="25" height="26" rx="2" fill="#fff8d2" /><rect x="167" y="478" width="27" height="42" rx="2" fill="#17307f" />
+            <rect x="194" y="522" width="8" height="8" rx="2" fill="#fff" />
+            <g v-for="x in [42, 156]" :key="x"><circle :cx="x" cy="540" r="15" fill="#040b26" /><circle :cx="x" cy="540" r="6" fill="#93a7e3" /></g>
+        </g>
     </svg>
 </template>
 
 <style scoped>
+.bus { transform: translateX(1080px); }      /* parked, when motion is reduced */
 @media (prefers-reduced-motion: no-preference) {
     .glow { animation: lights-on 0.5s steps(3) backwards; }
+    .cloud { animation: drift 90s linear infinite alternate; }
+    .cloud.slow { animation-duration: 140s; animation-direction: alternate-reverse; }
+    .bus { transform: translateX(-900px); animation: drive 11s cubic-bezier(0.35, 0, 0.6, 1) 1.6s 3; }
+    @keyframes drift { from { transform: translateX(-70px); } to { transform: translateX(110px); } }
+    @keyframes drive { from { transform: translateX(-660px); } to { transform: translateX(2300px); } }
     @keyframes lights-on { from { fill: #0e2468; } }
 }
 </style>
