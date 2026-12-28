@@ -150,7 +150,7 @@ function reactToSubmission(d) {
     if (d.runtime_ms == null || d.error === 'Internal Error') return;      // the judge failed, not the student
     if (d.status === 'right') return prince.value?.show('happy', `All ${plural(d.total_count, 'test case')} passed!`);
     const words = {
-        tle: 'Right idea? It just ran too long.',
+        tle: 'It ran out of time. Look for a faster way.',
         mle: 'That used too much memory.',
         error: 'It stopped with an error. Check the message.',
     }[d.status] ?? (d.passed_count ? `${d.passed_count} of ${d.total_count} passed. Have another look.` : 'Not this time. Have another look.');

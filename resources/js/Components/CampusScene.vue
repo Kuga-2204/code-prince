@@ -37,10 +37,6 @@ const FRONDS = ['M0 0C-14-26-44-34-70-14-46-20-22-12 0 0', 'M0 0C14-26 44-34 70-
 
         <!-- sky -->
         <g class="night" fill="#fff"><circle v-for="[x, y, r] in STARS" :key="x" :cx="x" :cy="y" :r="r" opacity=".7" /></g>
-        <g class="day" transform="translate(1085 40)">
-            <g class="rays"><path v-for="k in 12" :key="k" :transform="`rotate(${k * 30})`" d="M-5-62L0-84 5-62z" fill="#ffd91a" /></g>
-            <circle r="48" fill="#ffd91a" /><circle r="48" cx="0" cy="0" fill="#ffe97a" opacity=".5" /><circle r="38" cx="-4" cy="-4" fill="#fff0a0" opacity=".7" />
-        </g>
         <g class="day flock" fill="none" stroke="#33506e" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round">
             <g v-for="[x, y, z] in BIRDS" :key="x" :transform="`translate(${x} ${y}) scale(${z})`"><path class="bird" :style="{ animationDelay: `${-x / 90}s` }" d="M-16-6Q-8-12 0 0 8-12 16-6" /></g>
         </g>
@@ -130,11 +126,9 @@ const FRONDS = ['M0 0C-14-26-44-34-70-14-46-20-22-12 0 0', 'M0 0C14-26 44-34 70-
     .cloud { animation: drift 90s linear infinite alternate; }
     .cloud.slow { animation-duration: 140s; animation-direction: alternate-reverse; }
     .bus { transform: translateX(-900px); animation: drive 11s cubic-bezier(0.35, 0, 0.6, 1) 1.6s 3; }
-    .rays { animation: spin 60s linear infinite; }
     .flock { animation: fly 34s linear 0.8s infinite backwards; }
     .bird { transform-origin: 0 0; animation: flap 0.7s ease-in-out infinite alternate; }
     .sway { animation: sway 4.5s ease-in-out infinite alternate; }
-    @keyframes spin { to { transform: rotate(360deg); } }
     @keyframes fly { from { transform: translate(-560px, 40px); } to { transform: translate(2160px, -30px); } }
     @keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(-0.35); } }
     @keyframes sway { from { transform: rotate(-2.5deg); } to { transform: rotate(3deg); } }

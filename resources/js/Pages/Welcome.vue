@@ -3,19 +3,11 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { route } from '@/route';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import CampusScene from '@/Components/CampusScene.vue';
-import Heatmap from '@/Components/Heatmap.vue';
 import SubmissionDemo from '@/Components/SubmissionDemo.vue';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
 
 const user = usePage().props.auth.user;
 
-// An example year for the activity chart: quiet holidays, busy weeks before exams
-const year = Object.fromEntries(Array.from({ length: 365 }, (_, i) => {
-    const d = new Date(); d.setDate(d.getDate() - i);
-    const wave = Math.sin(i / 21) + Math.sin(i / 7.3) * 0.7;
-    const n = Math.max(0, Math.round(wave * 2.4 + ((i * 7919) % 13) / 3 - 1.6));
-    return [`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, { total: n, accepted: Math.ceil(n * 0.6) }];
-}).filter(([, c]) => c.total));
 </script>
 
 <template>
@@ -35,21 +27,11 @@ const year = Object.fromEntries(Array.from({ length: 365 }, (_, i) => {
             <CampusScene class="scene" />
         </div>
 
-        <section class="on-chrome overflow-hidden bg-[#102a80] text-white dark:bg-[#071649]">
+        <section class="dark:bg-[#071649]">
             <div class="mx-auto max-w-6xl px-4 pb-20 pt-14 sm:px-6 sm:pb-28 sm:pt-20">
-                <div v-inview class="enter">
-                    <h2 class="max-w-[20ch] text-4xl font-semibold leading-[1.05] tracking-[-0.015em] sm:text-5xl">Read the problem, write the program, find out if it works</h2>
-                </div>
+                <h2 class="max-w-[24ch] text-4xl font-semibold leading-[1.05] tracking-[-0.015em] sm:text-5xl">Submit your code and see which tests it passes</h2>
                 <SubmissionDemo class="mt-10 sm:mt-14" />
             </div>
-        </section>
-
-        <section class="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
-            <div v-inview class="enter">
-                <h2 class="max-w-[20ch] text-4xl font-semibold leading-[1.05] tracking-[-0.015em] sm:text-5xl">Every day you practise shows up here</h2>
-                <p class="mt-4 text-lg text-muted">Your own chart fills in as you submit. This one is an example.</p>
-            </div>
-            <Heatmap class="mt-10" :data="year" />
         </section>
 
         <footer class="bg-[#102a80] text-white">
@@ -77,13 +59,4 @@ const year = Object.fromEntries(Array.from({ length: 365 }, (_, i) => {
     .scene { width: 200%; margin-left: -50%; }      /* closer in, so the building is not a thin strip */
 }
 
-/* Scrolling away: the words lift off faster than the building, which settles behind them */
-@supports (animation-timeline: scroll()) {
-    @media (prefers-reduced-motion: no-preference) {
-        .hero-copy { animation: lift linear both; animation-timeline: scroll(); animation-range: 0 34rem; }
-        .scene { animation: settle linear both; animation-timeline: scroll(); animation-range: 0 50rem; transform-origin: 50% 100%; }
-        @keyframes lift { to { opacity: 0.15; transform: translateY(-3rem); } }
-        @keyframes settle { to { transform: scale(1.09); } }
-    }
-}
 </style>

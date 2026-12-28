@@ -155,19 +155,16 @@
 .ace_editor .ace_identifier, .ace_editor .ace_paren, .ace_editor .ace_operator { color: inherit !important; }
 
 /* ---------- Motion ----------
-   One easing, short distances. Everything ends in its normal state, and `hold` (see v-inview)
+   Motion shows what changed (a verdict, a menu, a theme); pages just fade in quickly. Everything ends in its normal state, and `hold` (see v-inview)
    pauses animations on their first frame until the element is scrolled into view. */
 :root { --ease: cubic-bezier(0.2, 0.8, 0.2, 1); }
-@keyframes rise-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes fade-in { from { opacity: 0; } }
 @keyframes widen { from { transform: scaleX(0); } }
 @keyframes lit { 0% { transform: scaleY(0.4); background: rgb(var(--bg-layer3)); } 40% { transform: scaleY(1.7); background: rgb(var(--sun)); } }
 @keyframes waiting { 50% { background: rgb(var(--brand) / 0.45); } }
 .hold, .hold * { animation-play-state: paused !important; }
 
-.enter > * { animation: rise-in 0.5s var(--ease) backwards; }
-.enter > :nth-child(2) { animation-delay: 0.05s; }
-.enter > :nth-child(3) { animation-delay: 0.1s; }
-.enter > :nth-child(n + 4) { animation-delay: 0.15s; }
+.enter { animation: fade-in 0.18s ease-out; }
 .grow { transform-origin: left; animation: widen 0.7s var(--ease) backwards; }
 /* One moving edge for a whole chart. Animating each square on its own cost a slow phone a third of its frames. */
 .wipe { animation: wipe 0.8s var(--ease) backwards; }

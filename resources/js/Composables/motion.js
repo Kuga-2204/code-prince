@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -40,29 +40,4 @@ export function useMarker(key, axis = 'x') {
     onMounted(() => { place(true); document.fonts.ready.then(again); window.addEventListener('resize', again); });
     onBeforeUnmount(() => window.removeEventListener('resize', again));
     return nav;
-}
-
-/** Counts a figure up to its value. Text such as "1,204" or "4.1" keeps its format; anything else is shown as is. */
-export function useCount(source) {
-    const shown = ref(source());
-    let frame;
-    const run = (from) => {
-        cancelAnimationFrame(frame);
-        const end = source();
-        const target = Number(String(end).replace(/,/g, ''));
-        if (calm() || !Number.isFinite(target) || target === from) { shown.value = end; return; }
-        const digits = String(end).split('.')[1]?.length ?? 0;
-        const start = performance.now();
-        const tick = (now) => {
-            const t = Math.min(1, (now - start) / 700);
-            const v = from + (target - from) * (1 - (1 - t) ** 4);
-            shown.value = t === 1 ? end : v.toLocaleString('en-IN', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-            if (t < 1) frame = requestAnimationFrame(tick);
-        };
-        frame = requestAnimationFrame(tick);
-    };
-    onMounted(() => run(0));
-    watch(source, (_, old) => run(Number(String(old).replace(/,/g, '')) || 0));
-    onBeforeUnmount(() => cancelAnimationFrame(frame));
-    return shown;
 }

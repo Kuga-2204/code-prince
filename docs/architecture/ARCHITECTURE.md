@@ -38,7 +38,7 @@ Only `web` publishes ports (80 and 443). Outbound, the app uses Gmail SMTP, and 
 
 | Layer | Technology | Evidence |
 | --- | --- | --- |
-| Frontend | Vue 3, Inertia.js (`@inertiajs/vue3`), Tailwind CSS, Vite, Ziggy (named routes in JS), Axios, Ace editor, FontAwesome | `package.json`, `resources/js` |
+| Frontend | Vue 3, Inertia.js (`@inertiajs/vue3`), Tailwind CSS, Vite, Ziggy (named routes in JS), Axios, Ace editor | `package.json`, `resources/js` |
 | Backend | PHP (`^8.1` in `composer.json`; 8.3 in the README and Docker image), Laravel 10, Eloquent ORM, Laravel Queue, Laravel Mail | `composer.json`, `README.md` |
 | Auth | Laravel Breeze scaffolding, session guard, bcrypt hashing | `routes/auth.php`, `User` casts |
 | Database | MySQL 8 (production), SQLite (local and tests) | `docker-compose.prod.yml`, `.env.example`, README |

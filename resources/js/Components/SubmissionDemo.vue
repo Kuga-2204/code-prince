@@ -73,7 +73,7 @@ onBeforeUnmount(() => { run++; io?.disconnect(); });
 </script>
 
 <template>
-    <div ref="root" class="grid overflow-hidden rounded-xl bg-layer1 text-fg shadow-[0_40px_90px_-30px_rgb(3_8_32/0.9)] lg:grid-cols-[1fr_1.35fr]">
+    <div ref="root" class="grid overflow-hidden rounded-xl bg-layer1 text-fg border border-line shadow-pop lg:grid-cols-[1fr_1.35fr]">
         <div class="border-b border-line p-5 sm:p-7 lg:border-b-0 lg:border-r">
             <p class="text-2xl font-semibold leading-tight">Sum of Numbers</p>
             <p class="mt-1 text-sm font-medium text-easy">Easy</p>

@@ -282,7 +282,7 @@ def store_problem(request: Request, data: dict = Depends(payload), db: Session =
     add_cases(db, problem.id, cases)
     db.commit()
     # Always land on the Tests page: either it confirms the import, or it asks for the upload.
-    message = (f"Problem created with {len(cases)} test case(s)." if cases else
+    message = (f"Problem created with {len(cases)} test case{'' if len(cases) == 1 else 's'}." if cases else
                "Problem created. Students cannot be judged until you upload its test cases below.")
     return redirect(request, f"/admin/problems/{problem.id}/testcases", success=message)
 
@@ -370,7 +370,7 @@ def import_testcases(request: Request, problem_id: int, data: dict = Depends(pay
         db.execute(delete(Testcase).where(Testcase.problem_id == problem.id))
     add_cases(db, problem.id, rows)
     db.commit()
-    return back(request, success=f"{len(rows)} test case(s) imported.")
+    return back(request, success=f"{len(rows)} test case{'' if len(rows) == 1 else 's'} imported.")
 
 
 @router.get("/problems/{problem_id}/testcases.csv", name="admin.problems.testcases.export")
