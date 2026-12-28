@@ -26,7 +26,7 @@ defineExpose({ show, hide });
         <p class="bubble">{{ text }}</p>
         <svg viewBox="0 0 160 220" width="140" height="192" class="prince">
             <ellipse class="shadow" cx="80" cy="215" rx="34" ry="5" fill="#0a1232" opacity=".22" />
-            <g class="hop">
+            <g class="hop"><g transform="translate(80 214) scale(.86) translate(-80 -214)">
                 <!-- cape -->
                 <path class="cape" d="M58 132Q40 168 46 196q34 12 68 0 6-28-12-64z" fill="#f2c500" /><path class="cape" d="M66 136q-14 34-10 63 12 4 24 4z" fill="#c99f00" opacity=".55" />
                 <!-- legs -->
@@ -41,7 +41,7 @@ defineExpose({ show, hide });
                     <g class="arm l"><path d="M62 140L46 166" stroke="#1a42be" stroke-width="13" stroke-linecap="round" /><path d="M46 166l-3 5" stroke="#ffd91a" stroke-width="13" /><circle cx="41" cy="175" r="7.5" fill="#b87446" /></g>
                     <g class="arm r"><path d="M98 140l16 26" stroke="#2450d2" stroke-width="13" stroke-linecap="round" /><path d="M114 166l3 5" stroke="#ffd91a" stroke-width="13" /><circle cx="119" cy="175" r="7.5" fill="#b87446" /></g>
                     <!-- head -->
-                    <g class="head">
+                    <g transform="translate(80 130) scale(1.42) translate(-80 -126)"><g class="head">
                         <rect x="73" y="120" width="14" height="14" rx="5" fill="#9b5d35" />
                         <circle cx="43" cy="94" r="7" fill="#a9683c" /><circle cx="117" cy="94" r="7" fill="#a9683c" />
                         <path d="M44 84q0-36 36-36t36 36v8q0 36-36 36T44 92z" fill="#c07d4d" />
@@ -52,8 +52,8 @@ defineExpose({ show, hide });
                             <g fill="#e08457" opacity=".75"><ellipse cx="54" cy="104" rx="6" ry="4" /><ellipse cx="106" cy="104" rx="6" ry="4" /></g>
                         </g>
                         <g v-else>
-                            <path d="M54 82l13-5M106 82l-13-5" stroke="#1c1a24" stroke-width="4" stroke-linecap="round" />
-                            <g class="blink"><ellipse cx="63" cy="94" rx="6.5" ry="7.5" fill="#fff" /><ellipse cx="97" cy="94" rx="6.5" ry="7.5" fill="#fff" /><circle cx="64" cy="97" r="4.2" fill="#1c1a24" /><circle cx="96" cy="97" r="4.2" fill="#1c1a24" /><circle cx="65.500" cy="95" r="1.4" fill="#fff" /><circle cx="97.500" cy="95" r="1.4" fill="#fff" /></g>
+                            <path d="M52 81l13-6M108 81l-13-6" stroke="#1c1a24" stroke-width="4" stroke-linecap="round" />
+                            <g class="blink"><ellipse cx="63" cy="94" rx="8.5" ry="9.5" fill="#fff" /><ellipse cx="97" cy="94" rx="8.5" ry="9.5" fill="#fff" /><circle cx="64" cy="96.5" r="6" fill="#1c1a24" /><circle cx="96" cy="96.5" r="6" fill="#1c1a24" /><circle cx="66" cy="94" r="2.2" fill="#fff" /><circle cx="98" cy="94" r="2.2" fill="#fff" /><circle cx="62" cy="99" r="1.1" fill="#fff" /><circle cx="94" cy="99" r="1.1" fill="#fff" /></g>
                             <path class="lip" d="M70 116q10-10 20 0" stroke="#6b1420" stroke-width="4" fill="none" stroke-linecap="round" />
                             <path class="tear" d="M104 101q6 8 0 11-6-3 0-11z" fill="#7cc4ff" /><path class="tear two" d="M56 101q6 8 0 11-6-3 0-11z" fill="#7cc4ff" />
                         </g>
@@ -61,16 +61,16 @@ defineExpose({ show, hide });
                             <path d="M52 54l-7-28 17 12 18-22 18 22 17-12-7 28q-28-9-56 0z" fill="#ffd91a" /><path d="M52 54l-7-28 17 12-4 14z" fill="#e0b400" />
                             <path d="M52 54q28-9 56 0l-1 7q-27-8-54 0z" fill="#e0b400" /><circle cx="45" cy="25" r="4" fill="#fff3a6" /><circle cx="80" cy="15" r="4.500" fill="#fff3a6" /><circle cx="115" cy="25" r="4" fill="#fff3a6" /><path d="M80 34l5 6-5 6-5-6z" fill="#1a42be" />
                         </g>
-                    </g>
+                    </g></g>
                 </g>
-            </g>
+            </g></g>
         </svg>
     </div>
 </template>
 
 <style scoped>
-.stage { position: absolute; right: 1rem; bottom: 0; z-index: 15; display: flex; align-items: flex-end; height: 15rem; overflow: hidden; pointer-events: none; }
-.prince { display: block; flex: none; overflow: visible; margin-bottom: -3px; animation: come-up 0.5s cubic-bezier(0.25, 1.35, 0.45, 1) backwards; }
+.stage { position: absolute; right: 1rem; bottom: 0; z-index: 15; display: flex; align-items: flex-end; height: 17rem; pointer-events: none; overflow: hidden; contain: layout paint; }      /* contain: his redraws never touch the editor around him */
+.prince { display: block; flex: none; overflow: visible; margin-bottom: -3px; will-change: transform; animation: come-up 0.5s cubic-bezier(0.25, 1.35, 0.45, 1) backwards; }
 .bubble { position: relative; max-width: 11.5rem; margin: 0 0.35rem 6.2rem 0; padding: 0.55rem 0.85rem; border-radius: 12px; background: rgb(var(--fg)); color: rgb(var(--bg-app)); font-size: 0.9375rem; font-weight: 500; line-height: 1.3; animation: speak 0.3s 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; transform-origin: 100% 80%; }
 .bubble::after { content: ''; position: absolute; right: -7px; bottom: 12px; border: 7px solid transparent; border-right: 0; border-left-color: rgb(var(--fg)); }
 .leaving .prince { animation: go-down 0.45s cubic-bezier(0.6, 0, 0.9, 0.4) forwards; }
@@ -100,9 +100,9 @@ defineExpose({ show, hide });
 @keyframes toss { 0%, 25%, 100% { transform: none; } 62% { transform: translateY(-13px) rotate(9deg); } }
 @keyframes flap { 50% { transform: scale(1.22, 0.86); } }
 @keyframes bob { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
-@keyframes cheer-l { from { transform: rotate(72deg); } to { transform: rotate(114deg); } }
-@keyframes cheer-r { from { transform: rotate(-72deg); } to { transform: rotate(-114deg); } }
-@keyframes wave { from { transform: rotate(-78deg); } to { transform: rotate(-118deg); } }
+@keyframes cheer-l { from { transform: rotate(72deg); } to { transform: rotate(104deg); } }
+@keyframes cheer-r { from { transform: rotate(-72deg); } to { transform: rotate(-104deg); } }
+@keyframes wave { from { transform: rotate(-78deg); } to { transform: rotate(-106deg); } }
 
 /* ---- sad: the shoulders drop, the crown slips over one ear, a sigh, a foot scuffing the ground ---- */
 .sad .torso { transform: translateY(5px) scaleY(0.96); animation: slump 0.8s 0.6s ease-out backwards, sigh 2.2s 1.5s ease-in-out 2; }

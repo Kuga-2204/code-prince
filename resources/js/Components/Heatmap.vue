@@ -17,13 +17,21 @@ const weeks = computed(() => {
         const week = [];
         for (let i = 0; i < 7; i++, d.setDate(d.getDate() + 1)) {
             const day = props.data[iso(d)] ?? { total: 0, accepted: 0 };
-            week.push(d > end ? null : { ...day, month: d.getMonth(), date: iso(d),
-                title: day.total ? `${nice.format(d)}: ${plural(day.total, 'submission')}, ${day.accepted} accepted` : `${nice.format(d)}: nothing submitted` });
+            week.push(d > end ? null : { ...day, month: d.getMonth(), date: iso(d) });
         }
         out.push(week);
     }
     return out;
 });
+
+// Written only for the day someone points at or taps: formatting 365 dates up front delays the page.
+const describe = (c) => {
+    const date = nice.format(new Date(c.date + 'T00:00'));
+    return c.total ? `${date}: ${plural(c.total, 'submission')}, ${c.accepted} accepted` : `${date}: nothing submitted`;
+};
+const point = (e) => { const c = cellAt(e); if (c && !e.target.title) e.target.title = describe(c); };
+const tap = (e) => { const c = cellAt(e); if (c) picked.value = describe(c); };
+const cellAt = (e) => { const at = e.target.dataset?.at; return at ? weeks.value[Math.floor(at / 7)][at % 7] : null; };
 
 const monthLabels = computed(() => {
     const starts = weeks.value.flatMap((w, i) => (i === 0 || weeks.value[i - 1][0].month !== w[0].month ? [i] : []));
@@ -53,16 +61,12 @@ onMounted(() => { scroller.value.scrollLeft = scroller.value.scrollWidth; });   
             <div class="grid gap-[3px] text-xs text-faint" :style="cols">
                 <span v-for="m in monthLabels" :key="m.at" class="w-0 whitespace-nowrap" :style="{ gridColumnStart: m.at + 1, gridRow: 1 }">{{ m.name }}</span>
             </div>
-            <div class="grid gap-[3px]" :style="cols">
+            <div class="wipe grid gap-[3px]" :style="cols" @pointerover="point" @click="tap">
                 <div v-for="(w, i) in weeks" :key="i" class="grid gap-[3px]">
-                    <i v-for="(c, j) in w" :key="j" class="day aspect-square rounded-[2px]" :class="c && cls[level(c)]" :style="{ animationDelay: `${i * 11 + j * 18}ms` }" :title="c?.title" @click="c && (picked = c.title)"></i>
+                    <i v-for="(c, j) in w" :key="j" class="aspect-square rounded-[2px]" :class="c && cls[level(c)]" :data-at="c ? i * 7 + j : undefined"></i>
                 </div>
             </div>
         </div>
         <p v-if="picked" class="mt-2 text-sm text-muted" role="status">{{ picked }}</p>
     </div>
 </template>
-
-<style scoped>
-.day { animation: appear 0.4s var(--ease) backwards; }
-</style>
