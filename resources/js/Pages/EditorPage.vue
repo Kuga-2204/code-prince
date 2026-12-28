@@ -147,7 +147,7 @@ const localStatus = ref(props.status);
 const prince = ref(null);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 function reactToSubmission(d) {
-    if (d.runtime_ms == null) return;      // the judge never ran it: an outage, not the student's mistake
+    if (d.runtime_ms == null || d.error === 'Internal Error') return;      // the judge failed, not the student
     if (d.status === 'right') return prince.value?.show('happy', `All ${plural(d.total_count, 'test case')} passed!`);
     const words = {
         tle: 'Right idea? It just ran too long.',

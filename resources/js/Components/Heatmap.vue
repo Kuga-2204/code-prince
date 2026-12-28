@@ -29,7 +29,7 @@ const describe = (c) => {
     const date = nice.format(new Date(c.date + 'T00:00'));
     return c.total ? `${date}: ${plural(c.total, 'submission')}, ${c.accepted} accepted` : `${date}: nothing submitted`;
 };
-const point = (e) => { const c = cellAt(e); if (c && !e.target.title) e.target.title = describe(c); };
+const point = (e) => { const c = cellAt(e); if (c) e.target.title = describe(c); };
 const tap = (e) => { const c = cellAt(e); if (c) picked.value = describe(c); };
 const cellAt = (e) => { const at = e.target.dataset?.at; return at ? weeks.value[Math.floor(at / 7)][at % 7] : null; };
 
