@@ -1,70 +1,62 @@
 <script setup>
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { route } from 'ziggy-js';
+import { route } from '@/route';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import CampusScene from '@/Components/CampusScene.vue';
+import SubmissionDemo from '@/Components/SubmissionDemo.vue';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
-import Icon from '@/Components/Icon.vue';
 
 const user = usePage().props.auth.user;
 
-const features = [
-    ['book', 'Course-based problem sets', 'Instructors publish problems per course and topic. You only see what you are enrolled in.'],
-    ['terminal', 'A real coding workspace', 'Write code in a full editor, run it on sample tests and submit against the hidden suite.'],
-    ['flask', 'Instant, fair judging', 'Every submission is queued and executed in an isolated sandbox with time and memory limits.'],
-    ['history', 'Track your progress', 'See solved problems, attempts and your full submission history for every problem.'],
-];
 </script>
 
 <template>
-    <Head title="Welcome" />
-    <div class="min-h-screen">
-        <header class="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-            <ApplicationLogo />
-            <div class="flex items-center gap-2">
-                <ThemeToggle />
-                <template v-if="user">
-                    <Link :href="route('dashboard')" class="btn-primary">Open dashboard</Link>
-                </template>
-                <template v-else>
-                    <Link :href="route('login')" class="btn-primary">Log in</Link>
-                </template>
-            </div>
-        </header>
+    <Head title="Programming practice" />
+    <div>
+        <div class="sky hero relative flex flex-col overflow-hidden">
+            <header class="mx-auto flex w-full max-w-6xl items-center justify-between px-5 pt-5 sm:px-6">
+                <ApplicationLogo />
+                <ThemeToggle class="-mr-2.5" />
+            </header>
 
-        <section class="relative mx-auto max-w-6xl px-6 pb-20 pt-16 text-center sm:pt-24">
-            <div class="pointer-events-none absolute left-1/2 top-0 h-72 w-[40rem] -translate-x-1/2 rounded-full bg-brand/10 blur-3xl"></div>
-            <span class="chip relative mb-5 gap-1.5"><Icon name="shield" :size="13" class="text-brand" /> Built for university courses</span>
-            <h1 class="relative mx-auto max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl">
-                Practice code. <span class="text-brand">Pass your course.</span>
-            </h1>
-            <p class="relative mx-auto mt-5 max-w-xl text-base text-muted sm:text-lg">
-                A coding practice platform where your instructors set the problems and the judge tells you instantly whether your solution works.
-            </p>
-            <div class="relative mt-8 flex justify-center gap-3">
-                <Link :href="user ? route('dashboard') : route('login')" class="btn-primary !px-6 !py-2.5 text-base">{{ user ? 'Open dashboard' : 'Log in' }}</Link>
-            </div>
+            <section class="hero-copy enter relative z-10 mx-auto w-full max-w-6xl px-5 text-center sm:px-6">
+                <h1>The lab is always open</h1>
+                <p>Solve your course problems and see your results straight away.</p>
+                <Link :href="user ? route('dashboard') : route('login')" class="btn-primary dark:bg-sun dark:text-[#161a2e] dark:hover:bg-sun dark:hover:brightness-95 cta">{{ user ? 'Open my courses' : 'Log in to start' }}</Link>
+            </section>
+            <CampusScene class="scene" />
+        </div>
 
-            <div class="relative mx-auto mt-16 max-w-3xl overflow-hidden rounded-xl border border-line bg-layer1 text-left shadow-pop">
-                <div class="flex items-center gap-1.5 border-b border-line px-4 py-2.5">
-                    <span class="h-2.5 w-2.5 rounded-full bg-hard/70"></span><span class="h-2.5 w-2.5 rounded-full bg-medium/70"></span><span class="h-2.5 w-2.5 rounded-full bg-ok/70"></span>
-                    <span class="ml-3 text-xs text-faint">Sum of Numbers — Python 3</span>
-                </div>
-                <pre class="overflow-x-auto p-5 font-mono text-[13px] leading-6"><span class="text-faint">1</span>  n = int(input())
-<span class="text-faint">2</span>  nums = list(map(int, input().split()))
-<span class="text-faint">3</span>  print(sum(nums))</pre>
-                <div class="flex items-center gap-2 border-t border-line bg-ok/5 px-5 py-3 text-sm text-ok">
-                    <Icon name="check" :size="16" stroke="2.5" /> <span class="font-medium">Accepted</span>
-                    <span class="text-faint">· 5 / 5 test cases passed</span>
-                </div>
+        <section class="dark:bg-[#071649]">
+            <div class="mx-auto max-w-6xl px-4 pb-20 pt-14 sm:px-6 sm:pb-28 sm:pt-20">
+                <h2 class="max-w-[24ch] text-4xl font-semibold leading-[1.05] tracking-[-0.015em] sm:text-5xl">Submit your code and see which tests it passes</h2>
+                <SubmissionDemo class="mt-10 sm:mt-14" />
             </div>
         </section>
 
-        <section class="mx-auto grid max-w-6xl gap-4 px-6 pb-24 sm:grid-cols-2 lg:grid-cols-4">
-            <div v-for="[icon, title, text] in features" :key="title" class="card p-5">
-                <span class="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-brand/10 text-brand"><Icon :name="icon" /></span>
-                <h3 class="font-semibold">{{ title }}</h3>
-                <p class="mt-1.5 text-muted">{{ text }}</p>
+        <footer class="bg-[#102a80] text-white">
+            <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-6 px-5 py-14 sm:px-6">
+                <img src="/images/crest.png" alt="College crest" class="h-20 w-auto" />
+                <div class="max-w-xl">
+                    <p class="text-lg font-semibold leading-snug">New Prince Shri Bhavani College of Engineering &amp; Technology</p>
+                    <p class="mt-1 text-white/80">Accounts are created by the college. Your login details are sent to your email address.</p>
+                </div>
+                <Link :href="user ? route('dashboard') : route('login')" class="btn-sun !min-h-12 !px-6 !text-base sm:ml-auto">{{ user ? 'Open my courses' : 'Log in' }}</Link>
             </div>
-        </section>
+        </footer>
     </div>
 </template>
+
+<style scoped>
+.hero { height: max(100svh, 34rem); }
+.hero-copy { padding-top: clamp(1.25rem, 5svh, 4rem); padding-bottom: clamp(1.25rem, 4svh, 3rem); }
+.hero-copy h1 { font-weight: 600; font-size: clamp(2.6rem, 5.2vw, 4.75rem); line-height: 1.04; letter-spacing: -0.02em; }
+.hero-copy p { margin: 0.7rem auto 0; max-width: 40rem; text-wrap: balance; font-size: 1.125rem; line-height: 1.5; opacity: 0.85; }
+.cta { margin-top: 1.4rem; min-height: 3rem; padding-inline: 1.75rem; font-size: 1rem; }
+.scene { flex: 1 1 0; min-height: 0; }
+@media (max-width: 639px) {
+    .hero { height: min(max(100svh, 34rem), 46rem); }
+    .scene { width: 200%; margin-left: -50%; }      /* closer in, so the building is not a thin strip */
+}
+
+</style>

@@ -1,11 +1,13 @@
 <script setup>
 import { computed } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
-import { route } from 'ziggy-js';
+import { route } from '@/route';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import Heatmap from '@/Components/Heatmap.vue';
 import ProgressBar from '@/Components/ProgressBar.vue';
 import EmptyState from '@/Components/EmptyState.vue';
+import Leaderboard from '@/Components/Leaderboard.vue';
+import StatStrip from '@/Components/StatStrip.vue';
 
 const props = defineProps({ overall: Object, courses: Array, heatmap: Object, board: Object, courseOptions: Array });
 
@@ -16,73 +18,50 @@ const rows = computed(() => {
 });
 const pick = (e) => router.get(route('progress'), { course: e.target.value }, { preserveScroll: true, preserveState: true });
 const diff = [['easy', 'Easy', 'text-easy'], ['medium', 'Medium', 'text-medium'], ['hard', 'Hard', 'text-hard']];
+const stats = computed(() => [
+    { label: 'Problems solved', value: props.overall.total },
+    ...diff.map(([k, label, cls]) => ({ label, value: props.overall[k], cls })),
+]);
+const detail = (r) => [r.dept, r.section && `Section ${r.section}`].filter(Boolean).join(', ');
 </script>
 
 <template>
-    <Head title="Dashboard" />
+    <Head title="Progress" />
     <AppLayout>
-        <h1 class="mb-6 text-2xl font-bold tracking-tight">My dashboard</h1>
+        <h1 class="page-title">Your progress</h1>
+        <StatStrip class="mt-6" :items="stats" />
 
-        <div class="mb-6 grid gap-4 sm:grid-cols-4">
-            <div class="card p-4"><p class="text-xs uppercase tracking-wide text-faint">Total solved</p><p class="mt-1 text-3xl font-bold tabular-nums">{{ overall.total }}</p></div>
-            <div v-for="[k, label, cls] in diff" :key="k" class="card p-4">
-                <p class="text-xs uppercase tracking-wide text-faint">{{ label }}</p><p class="mt-1 text-3xl font-bold tabular-nums" :class="cls">{{ overall[k] }}</p>
-            </div>
-        </div>
-
-        <section class="card mb-6 p-5">
-            <h2 class="mb-4 font-semibold">Daily activity</h2>
+        <section class="mt-12">
+            <h2 class="section-title mb-1">Activity</h2>
             <Heatmap :data="heatmap" />
         </section>
 
-        <div class="grid gap-6 lg:grid-cols-2">
-            <section>
-                <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-faint">Course-wise progress</h2>
-                <div v-if="courses.length" class="space-y-3">
-                    <div v-for="c in courses" :key="c.id" class="card p-4">
-                        <div class="flex items-center justify-between">
-                            <p class="font-medium"><span class="mr-2 font-mono text-xs text-brand">{{ c.code }}</span>{{ c.name }}</p>
-                            <span class="text-xs text-muted">{{ c.solved.total }} / {{ c.totals.total }}</span>
+        <div class="mt-12 grid gap-x-14 gap-y-12 lg:grid-cols-[1fr_1.25fr]">
+            <section class="min-w-0">
+                <h2 class="section-title mb-3 flex min-h-10 items-center">By course</h2>
+                <div class="sheet">
+                    <div v-for="c in courses" :key="c.id" class="border-b border-line px-3 py-4">
+                        <div class="flex items-start justify-between gap-4">
+                            <div><p class="code-tag">{{ c.code }}</p><p class="font-semibold leading-snug">{{ c.name }}</p></div>
+                            <p class="whitespace-nowrap text-sm text-muted"><span class="text-lg font-semibold text-fg">{{ c.solved.total }}</span> of {{ c.totals.total }}</p>
                         </div>
-                        <div class="mt-2"><ProgressBar :value="c.solved.total" :max="c.totals.total" /></div>
-                        <div class="mt-3 flex gap-5 text-xs">
-                            <span v-for="[k, label, cls] in diff" :key="k" class="text-muted"><b :class="cls">{{ c.solved[k] }}</b> / {{ c.totals[k] }} {{ label }}</span>
-                        </div>
+                        <ProgressBar class="mt-3" :value="c.solved.total" :max="c.totals.total" />
+                        <p class="mt-3 flex flex-wrap gap-x-5 text-sm text-muted">
+                            <template v-for="[k, label, cls] in diff" :key="k"><span v-if="c.totals[k]"><span class="font-medium" :class="cls">{{ label }}</span> {{ c.solved[k] }} of {{ c.totals[k] }}</span></template>
+                        </p>
                     </div>
+                    <EmptyState v-if="!courses.length" title="No courses yet" text="Your progress in each course is shown here once you are enrolled." />
                 </div>
-                <div v-else class="card"><EmptyState icon="book" title="No courses yet" text="You will see your courses here once you are enrolled." /></div>
             </section>
 
-            <section v-if="board">
-                <div class="mb-3 flex items-center justify-between">
-                    <h2 class="text-sm font-semibold uppercase tracking-wide text-faint">Leaderboard</h2>
-                    <select class="input !w-auto" :value="board.course.id" @change="pick">
+            <section v-if="board" class="min-w-0">
+                <div class="mb-3 flex min-h-10 items-center justify-between gap-4">
+                    <h2 class="section-title">{{ board.rank ? `You are ranked ${board.rank} of ${board.size}` : 'Leaderboard' }}</h2>
+                    <select class="input !w-auto" aria-label="Course" :value="board.course.id" @change="pick">
                         <option v-for="c in courseOptions" :key="c.id" :value="c.id">{{ c.code }}</option>
                     </select>
                 </div>
-                <div class="card overflow-hidden">
-                    <div class="border-b border-line px-4 py-3 text-sm">
-                        Your rank in <b>{{ board.course.code }}</b>:
-                        <b class="text-brand">#{{ board.rank ?? '–' }}</b> <span class="text-muted">out of {{ board.size }} students</span>
-                    </div>
-                    <table class="w-full">
-                        <thead><tr class="border-b border-line"><th class="th w-12">#</th><th class="th">Student</th><th class="th text-center">E</th><th class="th text-center">M</th><th class="th text-center">H</th><th class="th text-center">Total</th></tr></thead>
-                        <tbody>
-                            <template v-for="(r, i) in rows" :key="i">
-                                <tr v-if="r.gap"><td colspan="6" class="px-4 py-1 text-center text-faint">⋯</td></tr>
-                                <tr v-else class="table-row" :class="r.id === board.me?.id && 'bg-brand/10'">
-                                    <td class="td tabular-nums text-muted">{{ r.rank }}</td>
-                                    <td class="td"><span class="font-medium">{{ r.name }}</span><span v-if="r.id === board.me?.id" class="ml-2 text-xs text-brand">you</span>
-                                        <p class="text-xs text-faint">{{ [r.dept, r.section].filter(Boolean).join(' · ') }}</p></td>
-                                    <td class="td text-center tabular-nums text-easy">{{ r.easy }}</td>
-                                    <td class="td text-center tabular-nums text-medium">{{ r.medium }}</td>
-                                    <td class="td text-center tabular-nums text-hard">{{ r.hard }}</td>
-                                    <td class="td text-center font-semibold tabular-nums">{{ r.total }}</td>
-                                </tr>
-                            </template>
-                        </tbody>
-                    </table>
-                </div>
+                <Leaderboard :rows="rows" :me-id="board.me?.id" :detail="detail" />
             </section>
         </div>
     </AppLayout>

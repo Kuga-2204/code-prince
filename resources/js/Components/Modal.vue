@@ -1,98 +1,32 @@
 <script setup>
-import { computed, onMounted, onUnmounted, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
+// Built on <dialog>: the browser handles focus trapping, stacking and Escape.
 const props = defineProps({
-    show: {
-        type: Boolean,
-        default: false,
-    },
-    maxWidth: {
-        type: String,
-        default: '2xl',
-    },
-    closeable: {
-        type: Boolean,
-        default: true,
-    },
+    show: Boolean,
+    maxWidth: { type: String, default: '2xl' },
+    label: String,
 });
-
 const emit = defineEmits(['close']);
 
-watch(
-    () => props.show,
-    () => {
-        if (props.show) {
-            document.body.style.overflow = 'hidden';
-        } else {
-            document.body.style.overflow = null;
-        }
-    }
-);
-
-const close = () => {
-    if (props.closeable) {
-        emit('close');
-    }
+const el = ref(null);
+const sync = () => {
+    if (props.show && !el.value.open) el.value.showModal();
+    else if (!props.show && el.value.open) el.value.close();
+    document.body.style.overflow = document.querySelector('dialog[open]') ? 'hidden' : '';
 };
+onMounted(sync);
+watch(() => props.show, sync, { flush: 'post' });
+onBeforeUnmount(() => { el.value?.close(); document.body.style.overflow = document.querySelector('dialog[open]') ? 'hidden' : ''; });
 
-const closeOnEscape = (e) => {
-    if (e.key === 'Escape' && props.show) {
-        close();
-    }
-};
-
-onMounted(() => document.addEventListener('keydown', closeOnEscape));
-
-onUnmounted(() => {
-    document.removeEventListener('keydown', closeOnEscape);
-    document.body.style.overflow = null;
-});
-
-const maxWidthClass = computed(() => {
-    return {
-        sm: 'sm:max-w-sm',
-        md: 'sm:max-w-md',
-        lg: 'sm:max-w-lg',
-        xl: 'sm:max-w-xl',
-        '2xl': 'sm:max-w-2xl',
-    }[props.maxWidth];
-});
+const width = computed(() => ({ sm: '24rem', md: '28rem', lg: '32rem', xl: '36rem', '2xl': '42rem' }[props.maxWidth]));
 </script>
 
 <template>
     <Teleport to="body">
-        <Transition leave-active-class="duration-200">
-            <div v-show="show" class="fixed inset-0 overflow-y-auto px-4 py-6 sm:px-0 z-50" scroll-region>
-                <Transition
-                    enter-active-class="ease-out duration-300"
-                    enter-from-class="opacity-0"
-                    enter-to-class="opacity-100"
-                    leave-active-class="ease-in duration-200"
-                    leave-from-class="opacity-100"
-                    leave-to-class="opacity-0"
-                >
-                    <div v-show="show" class="fixed inset-0 transform transition-all" @click="close">
-                        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-                    </div>
-                </Transition>
-
-                <Transition
-                    enter-active-class="ease-out duration-300"
-                    enter-from-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                    enter-to-class="opacity-100 translate-y-0 sm:scale-100"
-                    leave-active-class="ease-in duration-200"
-                    leave-from-class="opacity-100 translate-y-0 sm:scale-100"
-                    leave-to-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                >
-                    <div
-                        v-show="show"
-                        class="mb-6 bg-layer1 border border-line rounded-xl overflow-hidden shadow-pop transform transition-all sm:w-full sm:mx-auto"
-                        :class="maxWidthClass"
-                    >
-                        <slot v-if="show" />
-                    </div>
-                </Transition>
-            </div>
-        </Transition>
+        <dialog ref="el" class="modal" :style="{ maxWidth: width }" :aria-label="label"
+            @cancel.prevent="emit('close')" @mousedown.self="emit('close')">
+            <slot v-if="show" />
+        </dialog>
     </Teleport>
 </template>

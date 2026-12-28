@@ -1,13 +1,14 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
-import { route } from 'ziggy-js';
+import { route } from '@/route';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import ImportPanel from '@/Components/ImportPanel.vue';
 import FilterBar from '@/Components/FilterBar.vue';
 import StudentTable from '@/Components/StudentTable.vue';
 import StudentFormModal from '@/Components/StudentFormModal.vue';
 import Icon from '@/Components/Icon.vue';
+import StatStrip from '@/Components/StatStrip.vue';
 import { useFilters } from '@/Composables/useFilters';
 
 const props = defineProps({ students: Object, summary: Object, filters: Object, options: Object, unknownFaculty: Boolean });
@@ -21,26 +22,27 @@ const selects = computed(() => [
     { key: 'dept', label: 'Dept', options: opt(props.options.depts) },
     { key: 'section', label: 'Section', options: opt(props.options.sections) },
     { key: 'course', label: 'Course', options: props.options.courses.map((c) => ({ value: c.id, label: c.code })) },
-    { key: 'faculty', label: 'Faculty', options: props.options.faculty.map((x) => ({ value: x.faculty_id, label: `${x.faculty_id} · ${x.name}` })) },
+    { key: 'faculty', label: 'Faculty', options: props.options.faculty.map((x) => ({ value: x.faculty_id, label: `${x.faculty_id} ${x.name}` })) },
+]);
+const stats = computed(() => [
+    { label: 'Students', value: props.summary.count },
+    { label: 'Solved at least one', value: props.summary.active },
+    { label: 'Problems solved in total', value: props.summary.solved },
 ]);
 </script>
 
 <template>
     <Head title="Students" />
-    <AdminLayout title="Students" subtitle="Progress and leaderboard across all students">
+    <AdminLayout title="Students">
         <template #actions><button class="btn-primary btn-sm" @click="openForm()"><Icon name="plus" :size="15" /> Add student</button></template>
-        <ImportPanel title="Bulk register students" :post-url="route('admin.students.import')" :template-url="route('admin.students.template')"
+        <ImportPanel title="Import from a spreadsheet" :post-url="route('admin.students.import')" :template-url="route('admin.students.template')"
             :columns="['Reg No', 'Name', 'Year', 'Dept', 'Section', 'Gmail Id', 'Phone No', 'Courses', 'Faculty Ids']"
-            help="Upload an Excel (.xlsx) or CSV sheet. Courses and Faculty Ids are comma-separated codes. Existing students (same reg no) are updated. Upload faculty first so Faculty Ids resolve." />
+            help="Upload an .xlsx or .csv file. Separate several courses or faculty IDs with commas. A row whose reg no already exists updates that student. Import faculty first, so their IDs are recognised." />
 
-        <div class="my-6 grid gap-4 sm:grid-cols-3">
-            <div class="card p-4"><p class="text-xs uppercase tracking-wide text-faint">Students</p><p class="mt-1 text-2xl font-bold tabular-nums">{{ summary.count }}</p></div>
-            <div class="card p-4"><p class="text-xs uppercase tracking-wide text-faint">Solved ≥ 1 problem</p><p class="mt-1 text-2xl font-bold tabular-nums">{{ summary.active }}</p></div>
-            <div class="card p-4"><p class="text-xs uppercase tracking-wide text-faint">Problems solved</p><p class="mt-1 text-2xl font-bold tabular-nums">{{ summary.solved }}</p></div>
-        </div>
+        <StatStrip class="mb-8 mt-10" :items="stats" />
 
         <FilterBar :f="f" :selects="selects" @clear="clear" />
-        <p v-if="unknownFaculty" class="mb-3 text-xs text-danger">No faculty with that id.</p>
+        <p v-if="unknownFaculty" class="mb-3 text-xs text-danger">No faculty member has that ID.</p>
         <StudentTable :students="students" editable @edit="openForm" />
         <StudentFormModal :show="modal.show" :student="modal.student" :courses="options.courses" :faculty="options.faculty" @close="modal.show = false" />
     </AdminLayout>

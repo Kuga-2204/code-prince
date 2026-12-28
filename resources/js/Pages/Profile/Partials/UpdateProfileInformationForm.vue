@@ -4,7 +4,7 @@ import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { route } from '@/route';
 
 defineProps({
     mustVerifyEmail: {
@@ -13,9 +13,6 @@ defineProps({
     status: {
         type: String,
     },
-    avatarUrl: {
-        type: String,
-    }
 });
 
 const user = usePage().props.auth.user;
@@ -28,63 +25,30 @@ const form = useForm({
 
 <template>
     <section>
-        <header>
-            <h2 class="text-lg font-medium text-fg">Profile Information</h2>
+        <h2 class="section-title">Your details</h2>
 
-            <p class="mt-1 text-sm text-muted">
-                Update your account's profile information and email address.
-            </p>
-        </header>
-
-        <form @submit.prevent="form.patch(route('profile.update'))" class="mt-6 space-y-6">
-            <div>
-                <InputLabel for="avatar" value="Avatar" />
-
-                <img :src="avatarUrl" alt="Avatar" width="130" height="130" class="rounded-full">
-
-                <InputError class="mt-2" :message="form.errors.avatar" />
-            </div>
-
+        <form class="max-w-md space-y-5" @submit.prevent="form.patch(route('profile.update'))">
             <div>
                 <InputLabel for="name" value="Name" />
-
-                <TextInput id="name" type="text" class="mt-1 block w-full" v-model="form.name" required autofocus
-                    autocomplete="name" />
-
-                <InputError class="mt-2" :message="form.errors.name" />
+                <TextInput id="name" type="text" v-model="form.name" required autocomplete="name" />
+                <InputError :message="form.errors.name" />
             </div>
-
             <div>
                 <InputLabel for="email" value="Email" />
-
-                <TextInput id="email" type="email" class="mt-1 block w-full" v-model="form.email" required
-                    autocomplete="username" />
-
-                <InputError class="mt-2" :message="form.errors.email" />
+                <TextInput id="email" type="email" v-model="form.email" required autocomplete="username" />
+                <InputError :message="form.errors.email" />
             </div>
 
-            <div v-if="mustVerifyEmail && user.email_verified_at === null">
-                <p class="text-sm mt-2 text-fg">
-                    Your email address is unverified.
-                    <Link :href="route('verification.send')" method="post" as="button"
-                        class="underline text-sm text-muted hover:text-fg rounded-md focus:outline-none focus:ring-2   ">
-                    Click here to re-send the verification email.
-                    </Link>
+            <div v-if="mustVerifyEmail && user.email_verified_at === null" class="text-sm">
+                <p>Your email address is not verified.
+                    <Link :href="route('verification.send')" method="post" as="button" type="button" class="link">Send the verification email again</Link>
                 </p>
-
-                <div v-show="status === 'verification-link-sent'"
-                    class="mt-2 font-medium text-sm text-ok">
-                    A new verification link has been sent to your email address.
-                </div>
+                <p v-show="status === 'verification-link-sent'" class="mt-2 text-ok">A new link is on its way.</p>
             </div>
 
             <div class="flex items-center gap-4">
-                <PrimaryButton :disabled="form.processing">Save</PrimaryButton>
-
-                <Transition enter-active-class="transition ease-in-out" enter-from-class="opacity-0"
-                    leave-active-class="transition ease-in-out" leave-to-class="opacity-0">
-                    <p v-if="form.recentlySuccessful" class="text-sm text-muted">Saved.</p>
-                </Transition>
+                <PrimaryButton :disabled="form.processing">Save details</PrimaryButton>
+                <p v-if="form.recentlySuccessful" role="status" class="text-sm text-ok">Saved</p>
             </div>
         </form>
     </section>

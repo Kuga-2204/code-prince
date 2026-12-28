@@ -11,6 +11,7 @@ const props = defineProps({
     min: { type: Number, default: 20 },
     max: { type: Number, default: 80 },
     storageKey: String,
+    only: String,        // 'first' | 'second': show just that pane (phones); the other stays mounted
 });
 
 const saved = props.storageKey ? Number(localStorage.getItem('split:' + props.storageKey)) : 0;
@@ -37,23 +38,35 @@ function start(e) {
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', stop);
 }
+function onKey(e) {
+    const step = { [horizontal ? 'ArrowLeft' : 'ArrowUp']: -4, [horizontal ? 'ArrowRight' : 'ArrowDown']: 4 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    size.value = Math.min(props.max, Math.max(props.min, size.value + step));
+    stop();
+}
 onBeforeUnmount(stop);
 </script>
 
 <template>
     <div ref="root" class="flex h-full w-full min-h-0 min-w-0" :class="[horizontal ? 'flex-row' : 'flex-col', dragging && 'select-none']">
-        <div class="min-h-0 min-w-0 overflow-hidden" :style="{ [horizontal ? 'width' : 'height']: `calc(${size}% - 3px)` }">
+        <div v-show="only !== 'second'" class="min-h-0 min-w-0 overflow-hidden" :class="only && 'flex-1'" :style="only ? undefined : { [horizontal ? 'width' : 'height']: `calc(${size}% - 0.5px)` }">
             <slot name="first" />
         </div>
         <div
-            class="group relative shrink-0 bg-transparent"
-            :class="horizontal ? 'w-1.5 cursor-col-resize' : 'h-1.5 cursor-row-resize'"
-            @pointerdown="start"
+            v-if="!only"
+            class="group relative z-20 shrink-0 touch-none bg-line"
+            role="separator" tabindex="0" :aria-orientation="horizontal ? 'vertical' : 'horizontal'" aria-label="Resize panels"
+            :aria-valuenow="Math.round(size)" :aria-valuemin="min" :aria-valuemax="max"
+            :class="horizontal ? 'w-px cursor-col-resize' : 'h-px cursor-row-resize'"
+            @pointerdown="start" @keydown="onKey"
         >
-            <div class="absolute rounded-full bg-line transition group-hover:bg-brand"
-                :class="[horizontal ? 'inset-y-0 left-0.5 w-0.5' : 'inset-x-0 top-0.5 h-0.5', dragging && '!bg-brand']"></div>
+            <!-- 11px grab area around a 1px line -->
+            <div class="absolute" :class="horizontal ? '-inset-x-[5px] inset-y-0 [@media(pointer:coarse)]:-inset-x-3' : '-inset-y-[5px] inset-x-0'"></div>
+            <div class="pointer-events-none absolute bg-brand transition-opacity group-hover:opacity-100"
+                :class="[horizontal ? '-inset-x-px inset-y-0' : '-inset-y-px inset-x-0', dragging ? 'opacity-100' : 'opacity-0']"></div>
         </div>
-        <div class="min-h-0 min-w-0 flex-1 overflow-hidden">
+        <div v-show="only !== 'first'" class="min-h-0 min-w-0 flex-1 overflow-hidden">
             <slot name="second" />
         </div>
     </div>

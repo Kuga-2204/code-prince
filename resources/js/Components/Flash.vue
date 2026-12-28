@@ -15,7 +15,7 @@ watch(
         if (message.value) {
             visible.value = true;
             clearTimeout(timer);
-            timer = setTimeout(() => (visible.value = false), 5000);
+            timer = setTimeout(() => (visible.value = false), isError.value ? 10000 : 5000);
         }
     },
     { immediate: true, deep: true },
@@ -23,15 +23,15 @@ watch(
 </script>
 
 <template>
-    <Transition enter-active-class="transition duration-200" enter-from-class="translate-y-2 opacity-0"
-        leave-active-class="transition duration-150" leave-to-class="opacity-0">
-        <div v-if="visible && message" class="fixed bottom-5 left-1/2 z-[100] -translate-x-1/2">
-            <div class="flex max-w-xl items-start gap-2.5 rounded-lg border px-4 py-3 shadow-pop"
-                :class="isError ? 'border-danger/40 bg-layer1 text-danger' : 'border-ok/40 bg-layer1 text-fg'">
-                <Icon :name="isError ? 'alert' : 'check'" :class="isError ? 'text-danger' : 'text-ok'" />
-                <span class="text-sm">{{ message }}</span>
-                <button class="ml-2 text-faint hover:text-fg" @click="visible = false"><Icon name="x" :size="14" /></button>
+    <div class="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-5 z-[100] flex justify-center" role="status" aria-live="polite">
+        <Transition enter-active-class="transition duration-200" enter-from-class="translate-y-2 opacity-0"
+            leave-active-class="transition duration-150" leave-to-class="opacity-0">
+            <div v-if="visible && message" class="pointer-events-auto flex max-w-xl items-start gap-3 rounded-lg py-3 pl-4 pr-3 text-sm text-white shadow-pop"
+                :class="isError ? 'bg-[#a11a28]' : 'bg-[#1b2036] ring-1 ring-white/15'">
+                <Icon :name="isError ? 'alert' : 'check'" class="mt-0.5" :class="!isError && 'text-sun'" />
+                <span class="pt-px">{{ message }}</span>
+                <button type="button" class="ml-1 mt-0.5 rounded-md p-0.5 text-white/70 hover:text-white" aria-label="Dismiss" @click="visible = false"><Icon name="x" :size="16" /></button>
             </div>
-        </div>
-    </Transition>
+        </Transition>
+    </div>
 </template>

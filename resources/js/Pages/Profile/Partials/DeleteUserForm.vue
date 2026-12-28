@@ -3,10 +3,10 @@ import DangerButton from '@/Components/DangerButton.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import Modal from '@/Components/Modal.vue';
-import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { useForm } from '@inertiajs/vue3';
 import { nextTick, ref } from 'vue';
+import { route } from '@/route';
 
 const confirmingUserDeletion = ref(false);
 const passwordInput = ref(null);
@@ -38,58 +38,27 @@ const closeModal = () => {
 </script>
 
 <template>
-    <section class="space-y-6">
-        <header>
-            <h2 class="text-lg font-medium text-fg">Delete Account</h2>
+    <section>
+        <div>
+            <h2 class="section-title">Delete account</h2>
+            <p class="mt-1 text-sm text-muted">Removes your account and everything in it, including your submissions.</p>
+        </div>
+        <div><button type="button" class="btn-danger" @click="confirmUserDeletion">Delete my account</button></div>
 
-            <p class="mt-1 text-sm text-muted">
-                Once your account is deleted, all of its resources and data will be permanently deleted. Before deleting
-                your account, please download any data or information that you wish to retain.
-            </p>
-        </header>
-
-        <DangerButton @click="confirmUserDeletion">Delete Account</DangerButton>
-
-        <Modal :show="confirmingUserDeletion" @close="closeModal">
-            <div class="p-6">
-                <h2 class="text-lg font-medium text-fg">
-                    Are you sure you want to delete your account?
-                </h2>
-
-                <p class="mt-1 text-sm text-muted">
-                    Once your account is deleted, all of its resources and data will be permanently deleted. Please
-                    enter your password to confirm you would like to permanently delete your account.
-                </p>
-
-                <div class="mt-6">
-                    <InputLabel for="password" value="Password" class="sr-only" />
-
-                    <TextInput
-                        id="password"
-                        ref="passwordInput"
-                        v-model="form.password"
-                        type="password"
-                        class="mt-1 block w-3/4"
-                        placeholder="Password"
-                        @keyup.enter="deleteUser"
-                    />
-
-                    <InputError :message="form.errors.password" class="mt-2" />
+        <Modal :show="confirmingUserDeletion" max-width="md" label="Delete account" @close="closeModal">
+            <form class="p-6" @submit.prevent="deleteUser">
+                <h2 class="section-title">Delete your account?</h2>
+                <p class="mt-2 text-muted">Your submissions and progress are deleted with it. This cannot be undone.</p>
+                <div class="mt-5">
+                    <InputLabel for="delete_password" value="Enter your password to confirm" />
+                    <TextInput id="delete_password" ref="passwordInput" v-model="form.password" type="password" autocomplete="current-password" />
+                    <InputError :message="form.errors.password" />
                 </div>
-
-                <div class="mt-6 flex justify-end">
-                    <SecondaryButton @click="closeModal"> Cancel </SecondaryButton>
-
-                    <DangerButton
-                        class="ms-3"
-                        :class="{ 'opacity-25': form.processing }"
-                        :disabled="form.processing"
-                        @click="deleteUser"
-                    >
-                        Delete Account
-                    </DangerButton>
+                <div class="mt-6 flex justify-end gap-2">
+                    <button type="button" class="btn-ghost" @click="closeModal">Cancel</button>
+                    <DangerButton :disabled="form.processing">Delete account</DangerButton>
                 </div>
-            </div>
+            </form>
         </Modal>
     </section>
 </template>

@@ -2,90 +2,224 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ---------- Theme tokens (RGB triplets so Tailwind opacity modifiers work) ---------- */
+/* ---------- Theme tokens (RGB triplets so Tailwind opacity modifiers work) ----------
+   Blue and yellow are sampled from the college crest. Status colours are all at least
+   4.5:1 on the page background, because they are used for small text. */
 :root {
-    --bg-app: 240 240 240;
+    --bg-app: 255 255 255;
     --bg-layer1: 255 255 255;
-    --bg-layer2: 243 244 246;
-    --bg-layer3: 229 231 235;
-    --line: 229 231 235;
-    --fg: 38 38 38;
-    --fg-muted: 90 90 90;
-    --fg-faint: 140 140 140;
-    --brand: 255 161 22;
-    --brand-hover: 240 140 0;
-    --easy: 0 175 155;
-    --medium: 255 184 0;
-    --hard: 239 71 67;
-    --ok: 44 187 93;
-    --danger: 239 71 67;
-    --info: 10 132 255;
+    --bg-layer2: 244 244 247;
+    --bg-layer3: 231 232 238;
+    --line: 224 225 232;
+    --rule: 22 26 46;
+    --fg: 22 26 46;
+    --fg-muted: 80 84 104;
+    --fg-faint: 104 108 128;
+    --chrome: 16 42 128;
+    --chrome-deep: 11 30 96;
+    --sun: 255 217 26;
+    --brand: 26 66 190;
+    --brand-fill: 26 66 190;
+    --brand-hover: 17 48 148;
+    --easy: 14 116 84;
+    --medium: 154 88 4;
+    --hard: 190 32 46;
+    --ok: 18 118 62;
+    --danger: 190 32 46;
+    --danger-fill: 190 32 46;
+    --info: 26 66 190;
+    /* campus scene, daytime */
+    --sky: linear-gradient(#7fc4f5, #e4f3fd); --sky-ink: #12203f; --scene-day: inline; --scene-night: none; --scene-cloud-near: 0.95; --scene-cloud-far: 0.7;
+    --scene-trees: #7dbb83; --scene-corridor: #a9b9ce; --scene-lit-edge: #ffffff; --scene-wall-dim: #e2e8f1; --scene-wall-a: #fbfcfe; --scene-shade: #c2ccdb; --scene-glass-deep: #56779f; --scene-pillar: #e9d27c; --scene-glass: #4d74a5; --scene-tower: #ffffff; --scene-ground: #8cc476; --scene-hedge: #3f9152; --scene-drive: #d3d8e1; --scene-road: #6a7384; --scene-dash: #f4f6fa; --scene-roof: #a8958c; --scene-canopy: #ffffff; --scene-lintel: #6fa3cb; --scene-bus-window: #c4e4f8; --scene-door: #b5daf3; --scene-kerb: #2b303b; --scene-trunk: #8a6a4c; --scene-frond: #2f8a4a; --scene-cloud: #ffffff;
     color-scheme: light;
 }
 .dark {
-    --bg-app: 26 26 26;
-    --bg-layer1: 40 40 40;
-    --bg-layer2: 54 54 54;
-    --bg-layer3: 70 70 70;
-    --line: 62 62 62;
-    --fg: 239 241 246;
-    --fg-muted: 190 194 202;
-    --fg-faint: 130 134 142;
-    --easy: 0 184 163;
-    --medium: 255 192 30;
-    --hard: 255 55 95;
-    --ok: 44 187 93;
+    --bg-app: 17 18 24;
+    --bg-layer1: 23 25 33;
+    --bg-layer2: 32 34 44;
+    --bg-layer3: 47 50 64;
+    --line: 48 51 65;
+    --rule: 128 133 156;
+    --fg: 237 238 244;
+    --fg-muted: 178 182 199;
+    --fg-faint: 146 150 170;
+    --chrome: 18 34 92;
+    --chrome-deep: 13 25 70;
+    --brand: 146 176 255;
+    --brand-fill: 48 88 218;
+    --brand-hover: 68 106 232;
+    --easy: 92 209 160;
+    --medium: 240 185 80;
+    --hard: 255 137 137;
+    --ok: 98 212 140;
+    --danger: 255 137 137;
+    --info: 146 176 255;
+    /* campus scene, evening */
+    --sky: linear-gradient(#102a80, #2a55c4); --sky-ink: #ffffff; --scene-day: none; --scene-night: inline; --scene-cloud-near: 0.38; --scene-cloud-far: 0.28;
+    --scene-trees: #0c2370; --scene-corridor: #16307f; --scene-lit-edge: #e6ecfd; --scene-wall-dim: #b4c3f0; --scene-wall-a: #c3d0f6; --scene-shade: #93a7e3; --scene-glass-deep: #0e2468; --scene-pillar: #8fa3e0; --scene-glass: #17307f; --scene-tower: #dfe6fc; --scene-ground: #0b1e60; --scene-hedge: #123a63; --scene-drive: #1a3a96; --scene-road: #071649; --scene-dash: #3a56b4; --scene-roof: #6f84c9; --scene-canopy: #eef2ff; --scene-lintel: #c99f00; --scene-bus-window: #fff8d2; --scene-door: #ffd91a; --scene-kerb: #07143f; --scene-trunk: #07143f; --scene-frond: #07143f; --scene-cloud: #6f94ee;
     color-scheme: dark;
 }
 
 @layer base {
     html { @apply antialiased; }
-    body { @apply bg-app text-fg font-sans text-sm; }
-    ::selection { background: rgb(var(--brand) / 0.3); }
+    body { @apply bg-app font-sans text-base text-fg; }
+    h1, h2, h3 { text-wrap: balance; }
+    ::selection { background: rgb(var(--sun) / 0.45); }
+    :focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
+    .dark .sky :focus-visible, .on-chrome :focus-visible { outline-color: rgb(var(--sun)); }
     * { scrollbar-width: thin; scrollbar-color: rgb(var(--bg-layer3)) transparent; }
-    *::-webkit-scrollbar { width: 8px; height: 8px; }
-    *::-webkit-scrollbar-thumb { background: rgb(var(--bg-layer3)); border-radius: 8px; }
-    *::-webkit-scrollbar-track { background: transparent; }
+    dialog { color: inherit; }
+    input[type="checkbox"], input[type="radio"] { width: 1.05rem; height: 1.05rem; accent-color: rgb(var(--brand-fill)); }
 }
 
 @layer components {
-    .card { @apply bg-layer1 border border-line rounded-xl; }
+    /* Behind the campus scene: morning in the light theme, night in the dark one */
+    .sky { background: var(--sky); color: var(--sky-ink); }
 
-    .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition
-        focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 disabled:opacity-50 disabled:cursor-not-allowed select-none; }
-    .btn-primary { @apply btn bg-brand text-black hover:bg-brand-hover; }
-    .btn-success { @apply btn bg-ok text-white hover:brightness-110; }
-    .btn-secondary { @apply btn bg-layer2 text-fg hover:bg-layer3; }
+    /* Form panels and dialogs. Lists and tables use .sheet instead. */
+    .card { @apply rounded-xl border border-line bg-layer1; }
+
+    /* Ruled table or list. It hangs 12px outside the column so the text lines up with headings. */
+    .sheet { @apply relative -mx-3 overflow-x-auto border-t-2 border-rule; }
+    .sheet table { @apply w-full; }
+    .ruled { @apply border-b border-line; }
+    .th { @apply whitespace-nowrap border-b border-line px-3 py-2 text-left text-xs font-medium text-faint; }
+    .td { @apply px-3 py-2.5; }
+
+    .page-title { @apply text-[1.75rem] font-semibold leading-tight tracking-[-0.01em] sm:text-[2rem]; }
+    .section-title { @apply text-xl font-semibold leading-snug; }
+
+    .btn { @apply inline-flex min-h-10 select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-1.5 text-sm font-medium transition-colors
+        disabled:cursor-not-allowed disabled:opacity-50; transition-property: color, background-color, border-color, transform, filter; }
+    .btn:active:not(:disabled) { transform: scale(0.965); }
+    .btn-primary { @apply btn bg-brand-fill text-white hover:bg-brand-hover; }
+    .btn-secondary { @apply btn border border-line bg-layer1 text-fg hover:border-faint hover:bg-layer2; }
     .btn-ghost { @apply btn text-muted hover:bg-layer2 hover:text-fg; }
-    .btn-danger { @apply btn bg-danger/10 text-danger hover:bg-danger/20; }
-    .btn-sm { @apply px-2.5 py-1.5 text-xs; }
+    .btn-danger { @apply btn border border-danger/40 text-danger hover:bg-danger/10; }
+    .btn-danger-fill { @apply btn bg-danger-fill text-white hover:brightness-90; }
+    .btn-sun { @apply btn bg-sun text-[#161a2e] hover:brightness-95; }
+    .btn-sm { @apply min-h-8 px-3 py-1 text-xs; }
+    .btn-icon { @apply min-h-8 min-w-8 px-1.5 py-1; }
 
-    .input { @apply w-full rounded-lg border border-line bg-layer2 px-3 py-2 text-sm text-fg placeholder:text-faint
-        focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none; }
-    .label { @apply mb-1.5 block text-xs font-medium text-muted; }
-    .field-error { @apply mt-1 text-xs text-danger; }
+    .input { @apply min-h-10 w-full rounded-lg border border-faint/50 bg-layer1 px-3 py-1.5 text-sm text-fg placeholder:text-faint/80
+        hover:border-faint focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand; }
+    select.input { @apply cursor-pointer appearance-none truncate bg-no-repeat pr-9;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23808598' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+        background-position: right 0.6rem center; }
+    .label { @apply mb-1.5 block text-xs font-medium text-fg; }
+    .field-error { @apply mt-1.5 text-xs font-medium text-danger; }
+    .file-input { @apply block max-w-full text-xs text-muted
+        file:mr-3 file:min-h-8 file:cursor-pointer file:rounded-lg file:border file:border-solid file:border-line file:bg-layer1 file:px-3 file:text-xs file:font-medium file:text-fg hover:file:bg-layer2; }
 
-    .chip { @apply inline-flex items-center rounded-full bg-layer2 px-2.5 py-0.5 text-xs text-muted; }
+    .code-tag { @apply font-mono text-[0.8125rem] font-medium text-brand; }
+    .link { @apply font-medium text-brand underline-offset-4 hover:underline; }
+    .back-link { @apply mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-fg; }
 
-    .table-row { @apply border-b border-line last:border-0 hover:bg-layer2/60 transition-colors; }
-    .th { @apply px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wide text-faint; }
-    .td { @apply px-4 py-3; }
+    /* Toggleable option (course, faculty, topic) */
+    .pick { @apply cursor-pointer select-none rounded-lg border border-line px-3 py-1 text-xs font-medium text-muted transition-colors hover:border-faint hover:text-fg
+        has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand; }
+    .pick-on { @apply border-brand-fill bg-brand-fill text-white hover:border-brand-fill hover:text-white; }
+
+    /* Tabs inside a panel header */
+    .tab { @apply relative inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium text-muted transition-colors hover:text-fg; }
+    .tab-on { @apply text-fg after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-brand; }
+    .tab-on::after { animation: widen 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+    .io { @apply whitespace-pre-wrap break-words rounded-lg bg-layer2 px-3 py-2 font-mono text-[13px] leading-6; }
 }
 
 /* Problem statement typography (rendered HTML from the admin editor) */
-.prose-problem { @apply text-[14.5px] leading-7 text-fg; }
+.prose-problem { @apply max-w-[70ch] text-base leading-7 text-fg; }
 .prose-problem p { @apply my-3; }
-.prose-problem h1, .prose-problem h2, .prose-problem h3 { @apply mt-5 mb-2 font-semibold; }
+.prose-problem h1, .prose-problem h2, .prose-problem h3 { @apply mb-2 mt-5 text-lg font-semibold; }
 .prose-problem ul { @apply my-3 list-disc pl-6; }
 .prose-problem ol { @apply my-3 list-decimal pl-6; }
-.prose-problem code { @apply rounded bg-layer2 px-1.5 py-0.5 font-mono text-[13px]; }
+.prose-problem code { @apply rounded-md bg-layer2 px-1.5 py-0.5 font-mono text-[13px]; }
 .prose-problem pre { @apply my-3 overflow-x-auto rounded-lg bg-layer2 p-3 font-mono text-[13px] leading-6; }
 .prose-problem pre code { @apply bg-transparent p-0; }
 .prose-problem img { @apply my-3 max-w-full rounded-lg; }
 .prose-problem table { @apply my-3 border-collapse; }
 .prose-problem th, .prose-problem td { @apply border border-line px-3 py-1.5; }
 
-[v-cloak] { display: none; }
+/* Code editor: Ace's stock themes, moved onto the app's own surfaces and syntax colours */
+.ace_editor.ace-chrome, .ace_editor.ace-tomorrow-night { background: rgb(var(--bg-layer1)); color: rgb(var(--fg)); }
+.ace_editor .ace_gutter { background: rgb(var(--bg-layer1)) !important; color: rgb(var(--fg-faint)) !important; }
+.ace_editor .ace_gutter-active-line, .ace_editor .ace_marker-layer .ace_active-line { background: rgb(var(--bg-layer2)) !important; }
+.ace_editor .ace_marker-layer .ace_selection { background: rgb(var(--brand) / 0.22) !important; }
+.ace_editor .ace_cursor { color: rgb(var(--brand)); }
+.ace_editor .ace_keyword, .ace_editor .ace_storage { color: rgb(var(--brand)) !important; }
+.ace_editor .ace_string { color: rgb(var(--ok)) !important; }
+.ace_editor .ace_constant { color: rgb(var(--medium)) !important; }
+.ace_editor .ace_support, .ace_editor .ace_entity { color: rgb(var(--hard)) !important; }
+.ace_editor .ace_comment { color: rgb(var(--fg-faint)) !important; font-style: italic; }
+.ace_editor .ace_identifier, .ace_editor .ace_paren, .ace_editor .ace_operator { color: inherit !important; }
+
+/* ---------- Motion ----------
+   Motion shows what changed (a verdict, a menu, a theme); pages just fade in quickly. Everything ends in its normal state, and `hold` (see v-inview)
+   pauses animations on their first frame until the element is scrolled into view. */
+:root { --ease: cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes widen { from { transform: scaleX(0); } }
+@keyframes lit { 0% { transform: scaleY(0.4); background: rgb(var(--bg-layer3)); } 40% { transform: scaleY(1.7); background: rgb(var(--sun)); } }
+@keyframes waiting { 50% { background: rgb(var(--brand) / 0.45); } }
+.hold, .hold * { animation-play-state: paused !important; }
+
+.enter { animation: fade-in 0.18s ease-out; }
+.grow { transform-origin: left; animation: widen 0.7s var(--ease) backwards; }
+/* One moving edge for a whole chart. Animating each square on its own cost a slow phone a third of its frames. */
+.wipe { animation: wipe 0.8s var(--ease) backwards; }
+@keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.cell-lit { animation: lit 0.5s var(--ease) backwards; }
+.cell-wait { animation: waiting 1s ease-in-out infinite; }
+
+/* Switching theme opens the new one as a circle from the button (see useTheme) */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* Dialogs */
+dialog.modal { @apply m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-xl border border-line bg-layer1 p-0 text-fg shadow-pop; }
+dialog.modal::backdrop { background: rgb(8 12 32 / 0.55); }
+@media (prefers-reduced-motion: no-preference) {
+    dialog.modal[open] { animation: rise 0.26s var(--ease); }
+    dialog.modal[open]::backdrop { animation: dim 0.25s ease-out; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+    @keyframes dim { from { opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
+}
+
+/* ---------- Phones and touch ---------- */
+@media (pointer: coarse) {
+    .btn, .btn-sm, .btn-icon, .input, .pick, .tab, .back-link { min-height: 2.75rem; }
+    .btn-icon { min-width: 2.75rem; }
+    .pick { display: inline-flex; align-items: center; padding-inline: 1rem; }
+    .back-link { margin-block: -0.75rem 0.25rem; }
+    .link { padding-block: 0.6rem; }
+    .file-input::file-selector-button { min-height: 2.75rem; }
+    input[type="checkbox"], input[type="radio"] { width: 1.35rem; height: 1.35rem; }
+    /* iOS zooms the page when a focused field is under 16px */
+    .input, .ace_editor .ace_text-input { font-size: 16px !important; }
+}
+@media (max-width: 639px) {
+    /* Dialogs become sheets that rise from the bottom edge, within thumb reach */
+    dialog.modal.modal { @apply mb-0 w-full max-w-none rounded-b-none border-x-0 border-b-0; max-width: none !important; max-height: 92dvh; padding-bottom: env(safe-area-inset-bottom); }
+    dialog.modal.modal[open] { animation-name: sheet; animation-duration: 0.36s; }
+    @keyframes sheet { from { transform: translateY(100%); } }
+
+    /* A table row becomes a small record: .cell-main on its own line, labelled values under it, .cell-act at the right */
+    .sheet.stack { overflow-x: visible; }
+    .stack table, .stack tbody { display: block; }
+    .stack thead { @apply sr-only; }
+    .stack tr { @apply relative flex flex-wrap gap-x-4 px-3 py-3; min-height: 4.25rem; }
+    .stack td { @apply p-0 text-left text-sm; }
+    .stack td.font-mono { @apply text-[13px]; }
+    .stack td a:not(.btn-ghost) { display: inline-block; padding-block: 0.85rem; margin-block: -0.85rem; min-width: 2.75rem; }
+    .stack td:empty { display: none; }
+    .stack td[data-l]::before { content: attr(data-l) " "; @apply font-sans text-sm font-normal text-faint; }
+    .stack td.cell-main { order: -1; width: 100%; @apply text-base; }
+    .stack tr:has(.cell-act) td.cell-main { padding-right: 6.5rem; }
+    .stack td.cell-act { @apply absolute right-0 top-2; }
+}
 
 /* Monospace text must show "<=" and "!=" literally, not as ligatures */
 code, pre, kbd, samp, .font-mono, .ace_editor { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }

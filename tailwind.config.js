@@ -6,36 +6,47 @@ const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 /** @type {import('tailwindcss').Config} */
 export default {
     darkMode: "class",
+    future: { hoverOnlyWhenSupported: true },   // no hover states stuck on after a tap
     content: [
-        "./resources/views/**/*.blade.php",
+        "./backend/inertia.py",
         "./resources/js/**/*.vue",
         "./resources/js/**/*.js",
     ],
     theme: {
         extend: {
             fontFamily: {
-                sans: ["Inter", "Figtree", ...defaultTheme.fontFamily.sans],
+                sans: ["Anek Latin Variable", "Anek Latin", ...defaultTheme.fontFamily.sans],
                 mono: ["JetBrains Mono", "Menlo", "Consolas", ...defaultTheme.fontFamily.mono],
             },
+            fontSize: {
+                // Anek Latin runs small for its point size, so the scale sits a step above Tailwind's.
+                xs: ["0.875rem", "1.25rem"],
+                sm: ["0.9375rem", "1.375rem"],
+                base: ["1rem", "1.55rem"],
+            },
+            borderRadius: { md: "4px", lg: "5px", xl: "8px" },
             colors: {
                 app: v("bg-app"),          // page background
-                layer1: v("bg-layer1"),    // cards, panels
-                layer2: v("bg-layer2"),    // inputs, hovered rows
+                layer1: v("bg-layer1"),    // panels, dialogs, editor
+                layer2: v("bg-layer2"),    // inputs, code blocks, hovered rows
                 layer3: v("bg-layer3"),    // active / pressed
-                line: v("line"),           // borders & dividers
-                fg: v("fg"),               // primary text
-                muted: v("fg-muted"),      // secondary text
-                faint: v("fg-faint"),      // tertiary text
-                brand: { DEFAULT: v("brand"), hover: v("brand-hover") },
+                line: v("line"),           // dividers
+                rule: v("rule"),           // the heavier line that opens a table or list
+                fg: v("fg"),
+                muted: v("fg-muted"),
+                faint: v("fg-faint"),
+                chrome: { DEFAULT: v("chrome"), deep: v("chrome-deep") },   // crest blue: header, sidebar, hero
+                sun: v("sun"),             // crest yellow: current item on chrome, never text on white
+                brand: { DEFAULT: v("brand"), fill: v("brand-fill"), hover: v("brand-hover") },
                 easy: v("easy"),
                 medium: v("medium"),
                 hard: v("hard"),
                 ok: v("ok"),
-                danger: v("danger"),
+                danger: { DEFAULT: v("danger"), fill: v("danger-fill") },
                 info: v("info"),
             },
             boxShadow: {
-                pop: "0 8px 30px rgb(0 0 0 / 0.25)",
+                pop: "0 1px 2px rgb(10 18 50 / 0.08), 0 16px 40px -12px rgb(10 18 50 / 0.28)",
             },
         },
     },

@@ -1,41 +1,32 @@
 <script setup>
-import { Head, Link, usePage } from '@inertiajs/vue3';
-import { route } from 'ziggy-js';
+import { Head, Link } from '@inertiajs/vue3';
+import { route } from '@/route';
 import AppLayout from '@/Layouts/AppLayout.vue';
-import Icon from '@/Components/Icon.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 
 defineProps({ courses: Array });
-const name = usePage().props.auth.user.name;
 </script>
 
 <template>
     <Head title="My courses" />
     <AppLayout>
-        <div class="mb-8">
-            <h1 class="text-2xl font-bold tracking-tight">Welcome, {{ name }}</h1>
-            <p class="mt-1 text-muted">Pick a course to see how your students are doing.</p>
-        </div>
+        <h1 class="page-title">My courses</h1>
+        <p v-if="courses.length" class="mt-1 text-lg text-muted">Open a course to see how your students are doing.</p>
 
-        <div v-if="courses.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="sheet mt-8">
             <Link v-for="c in courses" :key="c.id" :href="route('faculty.course', c.id)"
-                class="card group block p-5 transition hover:border-brand/50 hover:shadow-pop">
-                <div class="flex items-start justify-between">
-                    <span class="rounded-md bg-brand/10 px-2 py-0.5 font-mono text-xs font-semibold text-brand">{{ c.code }}</span>
-                    <Icon name="chevron-right" :size="16" class="text-faint transition group-hover:translate-x-0.5 group-hover:text-brand" />
+                class="group grid items-center gap-x-8 gap-y-3 border-b border-line px-3 py-5 transition-colors hover:bg-layer2/60 sm:grid-cols-[1fr_auto]">
+                <div>
+                    <p class="code-tag">{{ c.code }}</p>
+                    <h2 class="mt-0.5 text-xl font-semibold leading-snug group-hover:text-brand">{{ c.name }}</h2>
+                    <p v-if="c.classes.length" class="mt-1 text-muted">{{ c.classes.join('; ') }}</p>
                 </div>
-                <h3 class="mt-3 font-semibold">{{ c.name }}</h3>
-                <div class="mt-2 flex flex-wrap gap-1">
-                    <span v-for="(k, i) in c.classes" :key="i" class="rounded-md bg-layer2 px-2 py-0.5 text-xs text-muted">{{ k }}</span>
-                </div>
-                <div class="mt-5 flex gap-6 text-sm">
-                    <div><p class="text-lg font-bold tabular-nums">{{ c.students }}</p><p class="text-xs text-faint">students</p></div>
-                    <div><p class="text-lg font-bold tabular-nums">{{ c.problems }}</p><p class="text-xs text-faint">problems</p></div>
+                <div class="flex gap-8 text-sm text-muted">
+                    <p class="w-20"><span class="block text-2xl font-semibold text-fg tabular-nums">{{ c.students }}</span>students</p>
+                    <p class="w-20"><span class="block text-2xl font-semibold text-fg tabular-nums">{{ c.problems }}</span>problems</p>
                 </div>
             </Link>
-        </div>
-        <div v-else class="card">
-            <EmptyState icon="book" title="No courses are mapped to you yet" text="Ask the administrator to include you in the faculty sheet." />
+            <EmptyState v-if="!courses.length" title="No courses are assigned to you yet" text="Ask the administrator to add your courses to your faculty record." />
         </div>
     </AppLayout>
 </template>
